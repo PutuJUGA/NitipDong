@@ -14,32 +14,32 @@ class Titipan extends Model
 
     protected $fillable = [
         'kategori_id',
-        'nama_penitip',
-        'nama_barang',
-        'lokasi_beli',
-        'harga_barang',
-        'biaya_jastip',
+        'nama_pemesan',
+        'nama_menu',
         'jumlah',
-        'total_bayar',
-        'status_pembayaran',
+        'harga_satuan',
+        'ongkir_proporsional',
+        'diskon_proporsional',
+        'status_bayar',
         'catatan',
     ];
 
-    /**
-     * Cast attributes
-     */
+    protected $appends = [
+        'total_tagihan',
+    ];
+
     protected function casts(): array
     {
         return [
-            'harga_barang' => 'integer',
-            'biaya_jastip' => 'integer',
             'jumlah' => 'integer',
-            'total_bayar' => 'integer',
+            'harga_satuan' => 'integer',
+            'ongkir_proporsional' => 'integer',
+            'diskon_proporsional' => 'integer',
         ];
     }
 
     /**
-     * Relasi Eloquent ORM: Titipan dimiliki oleh satu Kategori (N:1)
+     * Relasi Eloquent ORM: Setiap titipan dimiliki oleh satu Kategori (N:1).
      */
     public function kategori(): BelongsTo
     {
@@ -47,28 +47,37 @@ class Titipan extends Model
     }
 
     /**
-     * Helper formatting Rupiah
+     * Accessor: Menghitung total tagihan per pesanan.
+     * Rumus: (harga_satuan * jumlah) + ongkir_proporsional - diskon_proporsional
      */
-    public function getFormattedHargaAttribute(): string
+    public function getTotalTagihanAttribute(): int
     {
-        return 'Rp ' . number_format($this->harga_barang, 0, ',', '.');
-    }
+        $subtotal = $this->harga_satuan * $this->jumlah;
+        $total = $subtotal + $this->ongkir_proporsional - $this->diskon_proporsional;
 
-    public function getFormattedJastipAttribute(): string
-    {
-        return 'Rp ' . number_format($this->biaya_jastip, 0, ',', '.');
-    }
-
-    public function getFormattedTotalAttribute(): string
-    {
-        return 'Rp ' . number_format($this->total_bayar, 0, ',', '.');
+        return max(0, $total);
     }
 
     /**
-     * Status boolean helper
+     * Helper format Rupiah untuk nominal angka.
      */
+    public static function formatRupiah(int $nominal): string
+    {
+        return 'Rp ' . number_format($nominal, 0, ',', '.');
+    }
+
+    public function getFormattedHargaSatuanAttribute(): string
+    {
+        return self::formatRupiah($this->harga_satuan);
+    }
+
+    public function getFormattedTotalTagihanAttribute(): string
+    {
+        return self::formatRupiah($this->total_tagihan);
+    }
+
     public function isLunas(): bool
     {
-        return $this->status_pembayaran === 'lunas';
+        return $this->status_bayar === 'Lunas';
     }
 }

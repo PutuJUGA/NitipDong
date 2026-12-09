@@ -13,15 +13,16 @@ return new class extends Migration
     {
         Schema::create('titipans', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('kategori_id')->constrained('kategoris')->onDelete('cascade');
-            $table->string('nama_penitip', 100);
-            $table->string('nama_barang', 150);
-            $table->string('lokasi_beli', 150);
-            $table->unsignedInteger('harga_barang');
-            $table->unsignedInteger('biaya_jastip')->default(2000);
-            $table->unsignedSmallInteger('jumlah')->default(1);
-            $table->unsignedInteger('total_bayar');
-            $table->enum('status_pembayaran', ['belum_lunas', 'lunas'])->default('belum_lunas');
+            $table->foreignId('kategori_id')
+                ->constrained('kategoris')
+                ->onDelete('cascade');
+            $table->string('nama_pemesan', 100);
+            $table->string('nama_menu', 150);
+            $table->integer('jumlah')->default(1);
+            $table->integer('harga_satuan');
+            $table->integer('ongkir_proporsional')->default(0);
+            $table->integer('diskon_proporsional')->default(0);
+            $table->enum('status_bayar', ['Belum Lunas', 'Lunas'])->default('Belum Lunas');
             $table->text('catatan')->nullable();
             $table->timestamps();
         });

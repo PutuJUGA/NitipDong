@@ -2,122 +2,153 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Titipan;
 use App\Models\Kategori;
-use Illuminate\Http\Request;
+use App\Models\Titipan;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class TitipanController extends Controller
 {
     /**
-     * LANGKAH 5: Method index()
-     * Menampilkan daftar pesanan titipan barang/makanan dengan relasi ORM Kategori,
-     * filter status/kategori, serta ringkasan metrik split-bill sirkel NitipDong.
+     * READ: Menampilkan seluruh daftar titipan dengan Eager Loading ORM,
+     * filter kategori/status/pencarian, dan ringkasan statistik tagihan.
      */
     public function index(Request $request): View
     {
-        // Query builder dengan Eager Loading Eloquent ORM (relasi 'kategori')
         $query = Titipan::with('kategori')->latest();
 
-        // Filter berdasarkan status pembayaran jika dipilih
-        if ($request->filled('status')) {
-            $query->where('status_pembayaran', $request->status);
-        }
-
-        // Filter berdasarkan kategori jika dipilih
         if ($request->filled('kategori_id')) {
             $query->where('kategori_id', $request->kategori_id);
         }
 
-        // Search berdasarkan nama penitip atau nama barang
+        if ($request->filled('status_bayar')) {
+            $query->where('status_bayar', $request->status_bayar);
+        }
+
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('nama_penitip', 'like', "%{$search}%")
-                  ->orWhere('nama_barang', 'like', "%{$search}%")
-                  ->orWhere('lokasi_beli', 'like', "%{$search}%");
+                $q->where('nama_pemesan', 'like', "%{$search}%")
+                  ->orWhere('nama_menu', 'like', "%{$search}%")
+                  ->orWhere('catatan', 'like', "%{$search}%");
             });
         }
 
         $titipans = $query->get();
         $kategoris = Kategori::withCount('titipans')->get();
 
-        // Kalkulasi Statistik Keuangan Split Bill menggunakan ORM Aggregation
-        $totalBiaya = Titipan::sum('total_bayar');
-        $totalLunas = Titipan::where('status_pembayaran', 'lunas')->sum('total_bayar');
-        $sisaUtang  = Titipan::where('status_pembayaran', 'belum_lunas')->sum('total_bayar');
-        $persenLunas = $totalBiaya > 0 ? round(($totalLunas / $totalBiaya) * 100) : 0;
+        // Hitung ringkasan dari seluruh data titipan di database
+        $semuaTitipan = Titipan::all();
+        $totalPesanan = $semuaTitipan->count();
+        $totalTagihanKeseluruhan = $semuaTitipan->sum('total_tagihan');
+        $sudahLunas = $semuaTitipan->where('status_bayar', 'Lunas')->sum('total_tagihan');
+        $belumLunas = $semuaTitipan->where('status_bayar', 'Belum Lunas')->sum('total_tagihan');
 
         return view('titipan.index', compact(
             'titipans',
             'kategoris',
-            'totalBiaya',
-            'totalLunas',
-            'sisaUtang',
-            'persenLunas'
+            'totalPesanan',
+            'totalTagihanKeseluruhan',
+            'sudahLunas',
+            'belumLunas'
         ));
     }
 
     /**
-     * Simpan data titipan baru (Create - CRUD)
+     * CREATE: Validasi & simpan data titipan baru ke database.
      */
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'kategori_id'  => 'required|exists:kategoris,id',
-            'nama_penitip' => 'required|string|max:100',
-            'nama_barang'  => 'required|string|max:150',
-            'lokasi_beli'  => 'required|string|max:150',
-            'harga_barang' => 'required|integer|min:0',
-            'biaya_jastip' => 'nullable|integer|min:0',
-            'jumlah'       => 'required|integer|min:1',
-            'catatan'      => 'nullable|string|max:500',
+            'kategori_id'         => 'required|exists:kategoris,id',
+            'nama_pemesan'        => 'required|string|max:100',
+            'nama_menu'           => 'required|string|max:150',
+            'jumlah'              => 'required|integer|min:1',
+            'harga_satuan'        => 'required|integer|min:0',
+            'ongkir_proporsional' => 'nullable|integer|min:0',
+            'diskon_proporsional' => 'nullable|integer|min:0',
+            'status_bayar'        => 'required|in:Belum Lunas,Lunas',
+            'catatan'             => 'nullable|string|max:500',
         ]);
-
-        $biayaJastip = $validated['biaya_jastip'] ?? 2000;
-        $total = ($validated['harga_barang'] * $validated['jumlah']) + $biayaJastip;
 
         Titipan::create([
-            'kategori_id'       => $validated['kategori_id'],
-            'nama_penitip'      => $validated['nama_penitip'],
-            'nama_barang'       => $validated['nama_barang'],
-            'lokasi_beli'       => $validated['lokasi_beli'],
-            'harga_barang'      => $validated['harga_barang'],
-            'biaya_jastip'      => $biayaJastip,
-            'jumlah'            => $validated['jumlah'],
-            'total_bayar'       => $total,
-            'status_pembayaran' => 'belum_lunas',
-            'catatan'           => $validated['catatan'] ?? null,
+            'kategori_id'         => $validated['kategori_id'],
+            'nama_pemesan'        => $validated['nama_pemesan'],
+            'nama_menu'           => $validated['nama_menu'],
+            'jumlah'              => $validated['jumlah'],
+            'harga_satuan'        => $validated['harga_satuan'],
+            'ongkir_proporsional' => $validated['ongkir_proporsional'] ?? 0,
+            'diskon_proporsional' => $validated['diskon_proporsional'] ?? 0,
+            'status_bayar'        => $validated['status_bayar'],
+            'catatan'             => $validated['catatan'] ?? null,
         ]);
 
-        return redirect()->route('titipan.index')->with('success', 'Titipan baru berhasil ditambahkan! 🍱');
+        return redirect()
+            ->route('titipan.index')
+            ->with('success', "Titipan {$validated['nama_menu']} atas nama {$validated['nama_pemesan']} berhasil ditambahkan!");
     }
 
     /**
-     * Toggle status pembayaran (Update - CRUD)
+     * EDIT: Menampilkan halaman form edit untuk titipan tertentu.
      */
-    public function toggleStatus(Titipan $titipan): RedirectResponse
+    public function edit(string $id): View
     {
-        $statusBaru = $titipan->status_pembayaran === 'lunas' ? 'belum_lunas' : 'lunas';
-        $titipan->update(['status_pembayaran' => $statusBaru]);
+        $titipan = Titipan::findOrFail($id);
+        $kategoris = Kategori::all();
 
-        $pesan = $statusBaru === 'lunas' 
-            ? "Status titipan {$titipan->nama_penitip} berhasil diubah jadi LUNAS! ✓" 
-            : "Status titipan {$titipan->nama_penitip} dikembalikan ke BELUM LUNAS.";
-
-        return redirect()->route('titipan.index')->with('success', $pesan);
+        return view('titipan.edit', compact('titipan', 'kategoris'));
     }
 
     /**
-     * Hapus titipan (Delete - CRUD)
+     * UPDATE: Validasi & perbarui data titipan serta status pembayaran.
      */
-    public function destroy(Titipan $titipan): RedirectResponse
+    public function update(Request $request, string $id): RedirectResponse
     {
-        $namaPenitip = $titipan->nama_penitip;
+        $titipan = Titipan::findOrFail($id);
+
+        $validated = $request->validate([
+            'kategori_id'         => 'required|exists:kategoris,id',
+            'nama_pemesan'        => 'required|string|max:100',
+            'nama_menu'           => 'required|string|max:150',
+            'jumlah'              => 'required|integer|min:1',
+            'harga_satuan'        => 'required|integer|min:0',
+            'ongkir_proporsional' => 'nullable|integer|min:0',
+            'diskon_proporsional' => 'nullable|integer|min:0',
+            'status_bayar'        => 'required|in:Belum Lunas,Lunas',
+            'catatan'             => 'nullable|string|max:500',
+        ]);
+
+        $titipan->update([
+            'kategori_id'         => $validated['kategori_id'],
+            'nama_pemesan'        => $validated['nama_pemesan'],
+            'nama_menu'           => $validated['nama_menu'],
+            'jumlah'              => $validated['jumlah'],
+            'harga_satuan'        => $validated['harga_satuan'],
+            'ongkir_proporsional' => $validated['ongkir_proporsional'] ?? 0,
+            'diskon_proporsional' => $validated['diskon_proporsional'] ?? 0,
+            'status_bayar'        => $validated['status_bayar'],
+            'catatan'             => $validated['catatan'] ?? null,
+        ]);
+
+        return redirect()
+            ->route('titipan.index')
+            ->with('success', "Data titipan {$titipan->nama_pemesan} ({$titipan->nama_menu}) berhasil diperbarui!");
+    }
+
+    /**
+     * DELETE: Menghapus data titipan dari database.
+     */
+    public function destroy(string $id): RedirectResponse
+    {
+        $titipan = Titipan::findOrFail($id);
+        $namaPemesan = $titipan->nama_pemesan;
+        $namaMenu = $titipan->nama_menu;
+
         $titipan->delete();
 
-        return redirect()->route('titipan.index')->with('success', "Pesanan titipan {$namaPenitip} berhasil dihapus.");
+        return redirect()
+            ->route('titipan.index')
+            ->with('success', "Pesanan {$namaMenu} milik {$namaPemesan} berhasil dihapus.");
     }
 }
-

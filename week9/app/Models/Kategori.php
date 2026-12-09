@@ -14,13 +14,11 @@ class Kategori extends Model
 
     protected $fillable = [
         'nama_kategori',
-        'slug',
-        'icon',
         'deskripsi',
     ];
 
     /**
-     * Relasi Eloquent ORM: Satu kategori memiliki banyak pesanan titipan (1:N)
+     * Relasi Eloquent ORM: Satu kategori memiliki banyak titipan (1:N).
      */
     public function titipans(): HasMany
     {

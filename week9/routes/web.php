@@ -5,15 +5,20 @@ use App\Http\Controllers\TitipanController;
 
 /**
  * ============================================================================
- * ROUTE PERTEMUAN 9: LARAVEL CRUD + ORM (Tema NitipDong 🍱)
+ * ROUTES: PERTEMUAN 9 - LARAVEL CRUD + ELOQUENT ORM (Tema NitipDong 🍱)
  * ============================================================================
  */
 
-// LANGKAH 7: Route index untuk menampilkan halaman utama titipan
+// READ: Menampilkan halaman utama daftar titipan & ringkasan tagihan
 Route::get('/', [TitipanController::class, 'index'])->name('titipan.index');
-Route::get('/titipan', [TitipanController::class, 'index'])->name('titipan.index.alias');
+Route::get('/titipan', [TitipanController::class, 'index'])->name('titipan.list');
 
-// Rute Pendukung Fitur CRUD Lengkap (Create, Update Status, Delete)
+// CREATE: Menyimpan data titipan baru ke database
 Route::post('/titipan', [TitipanController::class, 'store'])->name('titipan.store');
-Route::patch('/titipan/{titipan}/toggle-status', [TitipanController::class, 'toggleStatus'])->name('titipan.toggle-status');
-Route::delete('/titipan/{titipan}', [TitipanController::class, 'destroy'])->name('titipan.destroy');
+
+// EDIT & UPDATE: Menampilkan form edit dan memperbarui data titipan
+Route::get('/titipan/{id}/edit', [TitipanController::class, 'edit'])->name('titipan.edit');
+Route::put('/titipan/{id}', [TitipanController::class, 'update'])->name('titipan.update');
+
+// DELETE: Menghapus data titipan dari database
+Route::delete('/titipan/{id}', [TitipanController::class, 'destroy'])->name('titipan.destroy');

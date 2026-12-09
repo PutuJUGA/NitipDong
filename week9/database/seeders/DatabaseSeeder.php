@@ -13,99 +13,98 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // 1. Seed Kategori (Relasi Induk ORM)
-        $katMakanan = Kategori::create([
+        // 1. Seed Tabel Kategoris (4 Kategori)
+        $makananBerat = Kategori::create([
             'nama_kategori' => 'Makanan Berat',
-            'slug'          => 'makanan-berat',
-            'icon'          => '🍛',
-            'deskripsi'     => 'Nasi ayam, bebek, soto, mie, dan menu porsi kenyang sirkel kampus.',
+            'deskripsi'     => 'Nasi ayam geprek, nasi padang, mie ayam, soto, dan menu mengenyangkan.',
         ]);
 
-        $katMinuman = Kategori::create([
+        $minumanKopi = Kategori::create([
             'nama_kategori' => 'Minuman & Kopi',
-            'slug'          => 'minuman-kopi',
-            'icon'          => '☕',
-            'deskripsi'     => 'Kopi susu, es teh jumbo, matcha latte, jus segar pereda dahaga.',
+            'deskripsi'     => 'Es kopi susu gula aren, matcha latte, es teh jumbo, dan jus segar.',
         ]);
 
-        $katSnack = Kategori::create([
-            'nama_kategori' => 'Snack & Camilan',
-            'slug'          => 'snack-camilan',
-            'icon'          => '🍟',
-            'deskripsi'     => 'Gorengan renyah, pastry, risoles mayo, dan jajanan sirkel nongkrong.',
+        $cemilanDessert = Kategori::create([
+            'nama_kategori' => 'Cemilan / Dessert',
+            'deskripsi'     => 'Croissant, dimsum, risoles mayo, pisang cokelat, dan jajanan sore.',
         ]);
 
-        $katMinimarket = Kategori::create([
-            'nama_kategori' => 'Jastip Minimarket',
-            'slug'          => 'jastip-minimarket',
-            'icon'          => '🏪',
-            'deskripsi'     => 'Air mineral galon/botol, biskuit, rokok, hingga alat tulis koperasi.',
+        $fastFood = Kategori::create([
+            'nama_kategori' => 'Fast Food',
+            'deskripsi'     => 'Burger, fried chicken, kentang goreng, dan paket hemat cepat saji.',
         ]);
 
-        // 2. Seed Titipan (Relasi Anak ORM BelongsTo Kategori)
+        // 2. Seed Tabel Titipans (6 Data Realistis NitipDong)
         Titipan::create([
-            'kategori_id'       => $katMakanan->id,
-            'nama_penitip'      => 'Syauqi Faradiz',
-            'nama_barang'       => 'Ayam Geprek Sambal Korek Level 3 + Nasi',
-            'lokasi_beli'       => 'Kantin Teknik Lt. 1',
-            'harga_barang'      => 16000,
-            'biaya_jastip'      => 2000,
-            'jumlah'            => 1,
-            'total_bayar'       => 18000,
-            'status_pembayaran' => 'lunas',
-            'catatan'           => 'Sambal dipisah ya, timun dibanyakin.',
+            'kategori_id'         => $makananBerat->id,
+            'nama_pemesan'        => 'Syauqi Faradiz',
+            'nama_menu'           => 'Ayam Geprek Sambal Korek Level 3 + Nasi',
+            'jumlah'              => 1,
+            'harga_satuan'        => 18000,
+            'ongkir_proporsional' => 2500,
+            'diskon_proporsional' => 2000,
+            'status_bayar'        => 'Lunas',
+            'catatan'             => 'Sambal dipisah, minta timun agak banyak.',
         ]);
 
         Titipan::create([
-            'kategori_id'       => $katMinuman->id,
-            'nama_penitip'      => 'Lalu Fathan',
-            'nama_barang'       => 'Es Kopi Susu Gula Aren Double Shot',
-            'lokasi_beli'       => 'Kopi Kenangan Fakultas',
-            'harga_barang'      => 18000,
-            'biaya_jastip'      => 2000,
-            'jumlah'            => 1,
-            'total_bayar'       => 20000,
-            'status_pembayaran' => 'belum_lunas',
-            'catatan'           => 'Less sugar 50%, less ice.',
+            'kategori_id'         => $minumanKopi->id,
+            'nama_pemesan'        => 'Lalu Fathan',
+            'nama_menu'           => 'Es Kopi Susu Gula Aren Double Shot',
+            'jumlah'              => 2,
+            'harga_satuan'        => 18000,
+            'ongkir_proporsional' => 2500,
+            'diskon_proporsional' => 3000,
+            'status_bayar'        => 'Belum Lunas',
+            'catatan'             => 'Less sugar 50%, less ice.',
         ]);
 
         Titipan::create([
-            'kategori_id'       => $katMakanan->id,
-            'nama_penitip'      => 'Putu Oka',
-            'nama_barang'       => 'Nasi Padang Rendang Daging + Perkedel',
-            'lokasi_beli'       => 'RM Minang Saiyo',
-            'harga_barang'      => 24000,
-            'biaya_jastip'      => 3000,
-            'jumlah'            => 1,
-            'total_bayar'       => 27000,
-            'status_pembayaran' => 'lunas',
-            'catatan'           => 'Kuah gulai dan daun singkong banjir.',
+            'kategori_id'         => $makananBerat->id,
+            'nama_pemesan'        => 'Putu Oka',
+            'nama_menu'           => 'Nasi Padang Rendang Daging + Perkedel',
+            'jumlah'              => 1,
+            'harga_satuan'        => 26000,
+            'ongkir_proporsional' => 2500,
+            'diskon_proporsional' => 0,
+            'status_bayar'        => 'Lunas',
+            'catatan'             => 'Kuah gulai dan daun singkong dipisah.',
         ]);
 
         Titipan::create([
-            'kategori_id'       => $katSnack->id,
-            'nama_penitip'      => 'Nadia Putri',
-            'nama_barang'       => 'Croissant Cokelat Keju & Matcha Latte',
-            'lokasi_beli'       => 'Bakery Corner Gedung A',
-            'harga_barang'      => 25000,
-            'biaya_jastip'      => 2500,
-            'jumlah'            => 1,
-            'total_bayar'       => 27500,
-            'status_pembayaran' => 'belum_lunas',
-            'catatan'           => 'Minta dipanaskan sebentar pas diambil.',
+            'kategori_id'         => $cemilanDessert->id,
+            'nama_pemesan'        => 'Nadia Putri',
+            'nama_menu'           => 'Croissant Cokelat Keju + Dimsum Mentai',
+            'jumlah'              => 1,
+            'harga_satuan'        => 28000,
+            'ongkir_proporsional' => 2500,
+            'diskon_proporsional' => 2500,
+            'status_bayar'        => 'Belum Lunas',
+            'catatan'             => 'Minta dihangatkan sebentar sebelum dikirim.',
         ]);
 
         Titipan::create([
-            'kategori_id'       => $katMinimarket->id,
-            'nama_penitip'      => 'Dewi Lestari',
-            'nama_barang'       => 'Air Mineral 1.5L + Sticky Notes Pastel',
-            'lokasi_beli'       => 'Koperasi Mahasiswa',
-            'harga_barang'      => 11000,
-            'biaya_jastip'      => 1500,
-            'jumlah'            => 1,
-            'total_bayar'       => 12500,
-            'status_pembayaran' => 'belum_lunas',
-            'catatan'           => 'Sticky notes yang warna ungu atau pink.',
+            'kategori_id'         => $fastFood->id,
+            'nama_pemesan'        => 'Budi Pratama',
+            'nama_menu'           => 'Paket Chicken Burger + Kentang Medium',
+            'jumlah'              => 1,
+            'harga_satuan'        => 32000,
+            'ongkir_proporsional' => 2500,
+            'diskon_proporsional' => 4000,
+            'status_bayar'        => 'Lunas',
+            'catatan'             => 'Saus tomat 2 sachet, saus sambal 3 sachet.',
+        ]);
+
+        Titipan::create([
+            'kategori_id'         => $minumanKopi->id,
+            'nama_pemesan'        => 'Dewi Lestari',
+            'nama_menu'           => 'Iced Matcha Oat Latte Large',
+            'jumlah'              => 1,
+            'harga_satuan'        => 24000,
+            'ongkir_proporsional' => 2500,
+            'diskon_proporsional' => 0,
+            'status_bayar'        => 'Belum Lunas',
+            'catatan'             => 'Pakai oat milk, tanpa whipped cream.',
         ]);
     }
 }

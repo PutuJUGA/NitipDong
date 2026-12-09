@@ -14,8 +14,6 @@ return new class extends Migration
         Schema::create('kategoris', function (Blueprint $table) {
             $table->id();
             $table->string('nama_kategori', 100);
-            $table->string('slug', 100)->unique();
-            $table->string('icon', 50)->default('🍱');
             $table->text('deskripsi')->nullable();
             $table->timestamps();
         });

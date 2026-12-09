@@ -7,11 +7,10 @@ use App\Models\Kategori;
 
 /**
  * ============================================================================
- * API ENDPOINTS: LARAVEL ORM & CRUD NITIPDONG (INTEGRASI WEB UTAMA)
+ * API ENDPOINTS: LARAVEL ORM & CRUD NITIPDONG
  * ============================================================================
  */
 
-// Health check endpoint
 Route::get('/health', function () {
     return response()->json([
         'status'  => 'ok',
@@ -20,12 +19,11 @@ Route::get('/health', function () {
     ]);
 });
 
-// Ambil seluruh data titipan beserta relasi ORM kategori & statistik split-bill
 Route::get('/titipans', function (Request $request) {
     $query = Titipan::with('kategori')->latest();
 
-    if ($request->filled('status')) {
-        $query->where('status_pembayaran', $request->status);
+    if ($request->filled('status_bayar')) {
+        $query->where('status_bayar', $request->status_bayar);
     }
 
     if ($request->filled('kategori_id')) {
@@ -35,61 +33,51 @@ Route::get('/titipans', function (Request $request) {
     if ($request->filled('search')) {
         $search = $request->search;
         $query->where(function ($q) use ($search) {
-            $q->where('nama_penitip', 'like', "%{$search}%")
-              ->orWhere('nama_barang', 'like', "%{$search}%")
-              ->orWhere('lokasi_beli', 'like', "%{$search}%");
+            $q->where('nama_pemesan', 'like', "%{$search}%")
+              ->orWhere('nama_menu', 'like', "%{$search}%");
         });
     }
 
     $titipans = $query->get();
     $kategoris = Kategori::withCount('titipans')->get();
-
-    $totalBiaya = (int) Titipan::sum('total_bayar');
-    $totalLunas = (int) Titipan::where('status_pembayaran', 'lunas')->sum('total_bayar');
-    $sisaUtang  = (int) Titipan::where('status_pembayaran', 'belum_lunas')->sum('total_bayar');
-    $persenLunas = $totalBiaya > 0 ? round(($totalLunas / $totalBiaya) * 100) : 0;
+    $all = Titipan::all();
 
     return response()->json([
         'success'   => true,
         'data'      => $titipans,
         'kategoris' => $kategoris,
         'stat'      => [
-            'total_biaya'   => $totalBiaya,
-            'total_lunas'   => $totalLunas,
-            'sisa_utang'    => $sisaUtang,
-            'persen_lunas'  => $persenLunas,
-            'total_pesanan' => $titipans->count(),
+            'total_pesanan'             => $all->count(),
+            'total_tagihan_keseluruhan' => $all->sum('total_tagihan'),
+            'sudah_lunas'               => $all->where('status_bayar', 'Lunas')->sum('total_tagihan'),
+            'belum_lunas'               => $all->where('status_bayar', 'Belum Lunas')->sum('total_tagihan'),
         ],
     ]);
 });
 
-// Tambah titipan baru (CRUD Create)
 Route::post('/titipans', function (Request $request) {
     $validated = $request->validate([
-        'kategori_id'  => 'required|exists:kategoris,id',
-        'nama_penitip' => 'required|string|max:100',
-        'nama_barang'  => 'required|string|max:150',
-        'lokasi_beli'  => 'required|string|max:150',
-        'harga_barang' => 'required|integer|min:0',
-        'biaya_jastip' => 'nullable|integer|min:0',
-        'jumlah'       => 'required|integer|min:1',
-        'catatan'      => 'nullable|string|max:500',
+        'kategori_id'         => 'required|exists:kategoris,id',
+        'nama_pemesan'        => 'required|string|max:100',
+        'nama_menu'           => 'required|string|max:150',
+        'jumlah'              => 'required|integer|min:1',
+        'harga_satuan'        => 'required|integer|min:0',
+        'ongkir_proporsional' => 'nullable|integer|min:0',
+        'diskon_proporsional' => 'nullable|integer|min:0',
+        'status_bayar'        => 'nullable|in:Belum Lunas,Lunas',
+        'catatan'             => 'nullable|string|max:500',
     ]);
 
-    $biayaJastip = $validated['biaya_jastip'] ?? 2000;
-    $total = ($validated['harga_barang'] * $validated['jumlah']) + $biayaJastip;
-
     $titipan = Titipan::create([
-        'kategori_id'       => $validated['kategori_id'],
-        'nama_penitip'      => $validated['nama_penitip'],
-        'nama_barang'       => $validated['nama_barang'],
-        'lokasi_beli'       => $validated['lokasi_beli'],
-        'harga_barang'      => $validated['harga_barang'],
-        'biaya_jastip'      => $biayaJastip,
-        'jumlah'            => $validated['jumlah'],
-        'total_bayar'       => $total,
-        'status_pembayaran' => 'belum_lunas',
-        'catatan'           => $validated['catatan'] ?? null,
+        'kategori_id'         => $validated['kategori_id'],
+        'nama_pemesan'        => $validated['nama_pemesan'],
+        'nama_menu'           => $validated['nama_menu'],
+        'jumlah'              => $validated['jumlah'],
+        'harga_satuan'        => $validated['harga_satuan'],
+        'ongkir_proporsional' => $validated['ongkir_proporsional'] ?? 0,
+        'diskon_proporsional' => $validated['diskon_proporsional'] ?? 0,
+        'status_bayar'        => $validated['status_bayar'] ?? 'Belum Lunas',
+        'catatan'             => $validated['catatan'] ?? null,
     ]);
 
     $titipan->load('kategori');
@@ -101,22 +89,34 @@ Route::post('/titipans', function (Request $request) {
     ], 201);
 });
 
-// Ubah status pembayaran (CRUD Update / Toggle)
-Route::patch('/titipans/{titipan}/toggle', function (Titipan $titipan) {
-    $statusBaru = $titipan->status_pembayaran === 'lunas' ? 'belum_lunas' : 'lunas';
-    $titipan->update(['status_pembayaran' => $statusBaru]);
+Route::put('/titipans/{id}', function (Request $request, string $id) {
+    $titipan = Titipan::findOrFail($id);
+
+    $validated = $request->validate([
+        'kategori_id'         => 'required|exists:kategoris,id',
+        'nama_pemesan'        => 'required|string|max:100',
+        'nama_menu'           => 'required|string|max:150',
+        'jumlah'              => 'required|integer|min:1',
+        'harga_satuan'        => 'required|integer|min:0',
+        'ongkir_proporsional' => 'nullable|integer|min:0',
+        'diskon_proporsional' => 'nullable|integer|min:0',
+        'status_bayar'        => 'required|in:Belum Lunas,Lunas',
+        'catatan'             => 'nullable|string|max:500',
+    ]);
+
+    $titipan->update($validated);
     $titipan->load('kategori');
 
     return response()->json([
         'success' => true,
-        'message' => "Status {$titipan->nama_penitip} berhasil diubah jadi {$statusBaru}",
+        'message' => 'Titipan berhasil diperbarui!',
         'data'    => $titipan,
     ]);
 });
 
-// Hapus titipan (CRUD Delete)
-Route::delete('/titipans/{titipan}', function (Titipan $titipan) {
-    $nama = $titipan->nama_penitip;
+Route::delete('/titipans/{id}', function (string $id) {
+    $titipan = Titipan::findOrFail($id);
+    $nama = $titipan->nama_pemesan;
     $titipan->delete();
 
     return response()->json([
@@ -125,11 +125,9 @@ Route::delete('/titipans/{titipan}', function (Titipan $titipan) {
     ]);
 });
 
-// Daftar Kategori Merchant
 Route::get('/kategoris', function () {
     return response()->json([
         'success' => true,
         'data'    => Kategori::withCount('titipans')->get(),
     ]);
 });
-
