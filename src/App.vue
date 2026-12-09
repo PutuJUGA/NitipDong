@@ -15,6 +15,25 @@ const currentPage = ref('home') // 'home' | 'login' | 'register' | 'menu'
 const isLoading = ref(false)
 const authUser = ref(null)
 const activeSection = ref('utama')
+const apiStatus = ref({ connected: false, count: 0 })
+
+const checkLaravelApi = async () => {
+  try {
+    const [resKat, resTitipan] = await Promise.all([
+      fetch('/api/kategoris', { headers: { Accept: 'application/json' } }),
+      fetch('/api/titipans', { headers: { Accept: 'application/json' } })
+    ])
+    if (resKat.ok && resTitipan.ok) {
+      const jsonTitipan = await resTitipan.json()
+      apiStatus.value = {
+        connected: true,
+        count: Array.isArray(jsonTitipan.data) ? jsonTitipan.data.length : 0
+      }
+    }
+  } catch {
+    apiStatus.value = { connected: false, count: 0 }
+  }
+}
 
 // Step Cards Interactive Detail Modal State
 const selectedStepModalCard = ref(null)
@@ -250,6 +269,7 @@ onMounted(() => {
   window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('resize', onScroll, { passive: true })
   handleScrollSpy()
+  checkLaravelApi()
 
   try {
     const saved = localStorage.getItem('nitipdong_profile')
@@ -334,14 +354,20 @@ onUnmounted(() => {
           <span>Eksplor Menu</span>
         </button>
 
-        <!-- Shortcut Langsung ke Database & ORM (Week 9) -->
+        <!-- Shortcut Langsung ke Database & RESTful API (Week 10) -->
         <button 
           @click="goToOrmDemo"
           class="px-4 py-1.5 rounded-full text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1.5 hover:text-orange-500 text-slate-700"
-          title="Kelola Database & Eloquent ORM (Week 9)"
+          title="Kelola Database & RESTful API Laravel (Week 10)"
         >
           <span>🗄️</span>
-          <span>Database ORM</span>
+          <span>Database API</span>
+          <span
+            v-if="apiStatus.connected"
+            class="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700"
+          >
+            {{ apiStatus.count }}
+          </span>
         </button>
         <!-- Menu Utama (Hanya tampil ketika user sudah login) -->
         <button 

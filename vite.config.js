@@ -6,7 +6,19 @@ import { fileURLToPath, URL } from 'node:url'
 export default defineConfig({
   base: '/',
   server: {
-    allowedHosts: true
+    allowedHosts: true,
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+        bypass(req) {
+          // Biarkan file JSON statis di public/api/ tetap dilayani langsung oleh Vite
+          if (req.url && req.url.endsWith('.json')) {
+            return req.url
+          }
+        },
+      },
+    },
   },
   plugins: [
     vue(),

@@ -15,16 +15,23 @@
 
 ## 🚀 Menjalankan Proyek Secara Lokal
 
-1. **Install dependensi:**
+### Arsitektur Full-Stack (Vue.js 3 + Laravel REST API)
+Aplikasi utama **NitipDong** (`src/`) terhubung langsung dengan backend RESTful API Laravel (`week10/`) melalui **Vite Proxy** (`/api/*` ➔ `http://127.0.0.1:8000/api/*`).
+
+1. **Terminal 1 — Jalankan Backend Laravel (`week10/`):**
+   ```bash
+   cd week10
+   php artisan migrate --seed
+   php artisan serve
+   ```
+   Backend RESTful API & Blade views berjalan di `http://127.0.0.1:8000`.
+
+2. **Terminal 2 — Jalankan Frontend Utama (di Root):**
    ```bash
    npm install
-   ```
-
-2. **Jalankan development server (Frontend Vue):**
-   ```bash
    npm run dev
    ```
-   Akses aplikasi melalui browser di `http://localhost:5173`.
+   Akses aplikasi utama melalui browser di `http://localhost:5173`.
 
 3. **Build untuk production:**
    ```bash
@@ -57,11 +64,20 @@ NitipDong/
 │   ├── View/           # view-titipan.php, titipan-page.php, titipan-detail.php (Format HTML rapi)
 │   ├── index.php       # Entry Point / Front Controller
 │   └── README.md       # Dokumentasi & panduan lengkap modul MVC
-└── week9/              # Pertemuan 9: Laravel CRUD + Eloquent ORM
-    ├── app/Http/       # TitipanController.php (method index & CRUD)
-    ├── app/Models/     # Kategori.php & Titipan.php (Relasi hasMany & belongsTo)
-    ├── database/       # Migrations multi-tabel (kategoris & titipans) & Seeders
-    ├── resources/      # index.blade.php (View Index Tailwind modern)
-    ├── routes/         # web.php (Route index & CRUD)
-    └── README.md       # Dokumentasi lengkap pemenuhan 7 langkah tugas
+├── week9/              # Pertemuan 9: Laravel CRUD + Eloquent ORM
+│   ├── app/Http/       # TitipanController.php (method index & CRUD)
+│   ├── app/Models/     # Kategori.php & Titipan.php (Relasi hasMany & belongsTo)
+│   ├── database/       # Migrations multi-tabel (kategoris & titipans) & Seeders
+│   ├── resources/      # index.blade.php (View Index Tailwind modern)
+│   ├── routes/         # web.php (Route index & CRUD)
+│   └── README.md       # Dokumentasi lengkap pemenuhan 7 langkah tugas
+└── week10/             # Pertemuan 10: Controller, Routing, Validation & RESTful API
+    ├── app/Http/
+    │   └── Controllers/
+    │       ├── TitipanController.php      # Full 6 Resource Methods + Request Validation
+    │       └── Api/TitipanApiController.php # RESTful JSON API (200, 201, 404, 422)
+    ├── config/cors.php # Konfigurasi CORS untuk frontend Vite (localhost:5173)
+    ├── resources/views/titipan/           # Blade Views (index, create, edit) + @error & old()
+    ├── routes/         # web.php (Web CRUD) & api.php (apiResource titipans & kategoris)
+    └── README.md       # Dokumentasi & skenario uji Postman/Insomnia
 ```
