@@ -1,0 +1,108 @@
+# Pertemuan 11 - Pemrograman Web: JWT Authentication with Laravel (NitipDong 🍱)
+
+Implementasi praktikum **Week 11 (Sprint 09)** untuk mengamankan RESTful API **NitipDong** menggunakan **JSON Web Token (JWT Authentication)** berbasis package `php-open-source-saver/jwt-auth`, terintegrasi langsung dengan frontend **Vue.js 3 (`src/`)**.
+
+---
+
+## 🔄 Perbandingan `week10` (Open API) vs `week11` (JWT Protected API)
+
+| Aspek | `week10` (Open RESTful API) | `week11` (JWT Protected API) |
+| :--- | :--- | :--- |
+| **Akses Endpoint** | Terbuka untuk siapa saja tanpa login | Dilindungi middleware `auth:api` (wajib token JWT) |
+| **Identitas User** | Tidak ada autentikasi | Guard `api` driver `jwt` dengan model `User` (`JWTSubject`) |
+| **Respon Tanpa Token** | Mengembalikan `200 OK` | Mengembalikan `401 Unauthorized` (`{"message": "Unauthenticated."}`) |
+| **Integrasi Frontend** | Panggilan langsung ke `/api/...` | Menggunakan `src/services/api.js` dengan header `Authorization: Bearer <token>` |
+
+---
+
+## 🔐 Struktur JWT & Cara Pengiriman Header
+
+Token JWT terdiri atas 3 bagian yang dipisahkan titik (`.`):
+```text
+<Header>.<Payload>.<Signature>
+```
+1. **Header**: Informasi algoritma hashing (HS256) dan tipe token (`JWT`).
+2. **Payload**: Klaim data user (`sub` dari `getJWTIdentifier()`, `name`, `email` dari `getJWTCustomClaims()`, serta `iat` & `exp`).
+3. **Signature**: Tanda tangan kriptografis menggunakan `JWT_SECRET` di `.env` agar token tidak bisa dipalsukan.
+
+Pada setiap request ke endpoint terproteksi, client wajib mengirim header:
+```http
+Authorization: Bearer <access_token>
+Accept: application/json
+```
+
+---
+
+## ⚙️ Instalasi & Konfigurasi JWT
+
+```bash
+cd week11
+composer require php-open-source-saver/jwt-auth
+php artisan vendor:publish --provider="PHPOpenSourceSaver\JWTAuth\Providers\LaravelServiceProvider"
+php artisan jwt:secret
+php artisan migrate --seed
+php artisan serve
+```
+
+### Akun Demo Siap Pakai (Hasil Seeder)
+- **Admin:** `admin@nitipdong.test` / `password123`
+- **User:** `budi@nitipdong.test` / `password123`
+
+---
+
+## 🧪 6 Skenario Pengujian API (Postman / Insomnia / cURL)
+
+### 1. `POST /api/login` (Valid ➔ `200 OK`)
+```bash
+curl -X POST http://127.0.0.1:8000/api/login \
+  -H "Accept: application/json" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@nitipdong.test","password":"password123"}'
+```
+Respon: `200 OK` berisi `access_token`, `token_type: "bearer"`, `expires_in`, dan `user`.
+
+### 2. `POST /api/login` (Password Salah / User Tidak Ada ➔ `401 Unauthorized`)
+```bash
+curl -X POST http://127.0.0.1:8000/api/login \
+  -H "Accept: application/json" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@nitipdong.test","password":"salah"}'
+```
+Respon: `401 Unauthorized` (`{"status":"error","message":"Email atau password salah."}`).
+
+### 3. `GET /api/titipans` dengan Token Valid ➔ `200 OK`
+```bash
+curl -X GET http://127.0.0.1:8000/api/titipans \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer <ACCESS_TOKEN>"
+```
+
+### 4. `GET /api/titipans` Tanpa Header `Authorization` ➔ `401 Unauthorized`
+```bash
+curl -X GET http://127.0.0.1:8000/api/titipans \
+  -H "Accept: application/json"
+```
+Respon: `401 Unauthorized` (`{"message":"Unauthenticated."}`).
+
+### 5. `GET /api/titipans` dengan Token Invalid ➔ `401 Unauthorized`
+```bash
+curl -X GET http://127.0.0.1:8000/api/titipans \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer invalidtoken"
+```
+Respon: `401 Unauthorized` (`{"message":"Token is invalid."}`).
+
+### 6. `POST /api/titipans` & `POST /api/logout` dengan Token Valid
+```bash
+# Tambah titipan baru (201 Created)
+curl -X POST http://127.0.0.1:8000/api/titipans \
+  -H "Accept: application/json" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <ACCESS_TOKEN>" \
+  -d '{"kategori_id":1,"nama_pemesan":"Rizky","nama_menu":"Soto Ayam","jumlah":1,"harga_satuan":15000,"status_bayar":"Belum Lunas"}'
+
+# Logout & invalidate token (200 OK)
+curl -X POST http://127.0.0.1:8000/api/logout \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer <ACCESS_TOKEN>"
+```

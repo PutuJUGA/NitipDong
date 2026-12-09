@@ -15,6 +15,14 @@ import {
   Calculator,
   AlertCircle
 } from 'lucide-vue-next'
+import {
+  getToken,
+  getKategorisApi,
+  getTitipansApi,
+  createTitipanApi,
+  updateTitipanApi,
+  deleteTitipanApi
+} from '@/services/api'
 
 const props = defineProps({
   currentTheme: {
@@ -161,27 +169,27 @@ const clearErrors = () => {
   formErrorMessage.value = ''
 }
 
-// Cek koneksi & load data melalui Vite proxy (/api -> http://127.0.0.1:8000/api)
+// Cek koneksi & load data melalui Vite proxy + Bearer JWT Token
 const loadFromApi = async () => {
   backendStatus.value = 'checking'
   isLoading.value = true
   try {
-    const [resKat, resTitipan] = await Promise.all([
-      fetch('/api/kategoris', { headers: { Accept: 'application/json' } }),
-      fetch('/api/titipans', { headers: { Accept: 'application/json' } })
+    if (!getToken()) {
+      throw new Error('Belum login JWT')
+    }
+    const [{ response: resKat, data: jsonKat }, { response: resTitipan, data: jsonTitipan }] = await Promise.all([
+      getKategorisApi(),
+      getTitipansApi()
     ])
 
     if (!resKat.ok || !resTitipan.ok) {
       throw new Error('Server Laravel belum merespons')
     }
 
-    const jsonKat = await resKat.json()
-    const jsonTitipan = await resTitipan.json()
-
-    if (Array.isArray(jsonKat.data)) {
+    if (Array.isArray(jsonKat?.data)) {
       kategoris.value = jsonKat.data
     }
-    if (Array.isArray(jsonTitipan.data)) {
+    if (Array.isArray(jsonTitipan?.data)) {
       titipans.value = jsonTitipan.data
     }
     backendStatus.value = 'connected'
@@ -212,26 +220,17 @@ const handleCreateTitipan = async () => {
 
   if (backendStatus.value === 'connected') {
     try {
-      const res = await fetch('/api/titipans', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json'
-        },
-        body: JSON.stringify(payload)
-      })
-
-      const json = await res.json()
+      const { response: res, data: json } = await createTitipanApi(payload)
 
       if (res.status === 422) {
-        formErrors.value = json.errors || {}
-        formErrorMessage.value = json.message || 'Validasi gagal, periksa input Anda.'
+        formErrors.value = json?.errors || {}
+        formErrorMessage.value = json?.message || 'Validasi gagal, periksa input Anda.'
         isSubmitting.value = false
         return
       }
 
       if (!res.ok) {
-        throw new Error(json.message || 'Gagal menyimpan data')
+        throw new Error(json?.message || 'Gagal menyimpan data')
       }
 
       titipans.value.unshift(json.data)
@@ -317,26 +316,17 @@ const handleUpdateTitipan = async () => {
 
   if (backendStatus.value === 'connected') {
     try {
-      const res = await fetch(`/api/titipans/${editForm.value.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json'
-        },
-        body: JSON.stringify(payload)
-      })
-
-      const json = await res.json()
+      const { response: res, data: json } = await updateTitipanApi(editForm.value.id, payload)
 
       if (res.status === 422) {
-        formErrors.value = json.errors || {}
-        formErrorMessage.value = json.message || 'Validasi gagal, periksa input Anda.'
+        formErrors.value = json?.errors || {}
+        formErrorMessage.value = json?.message || 'Validasi gagal, periksa input Anda.'
         isSubmitting.value = false
         return
       }
 
       if (!res.ok) {
-        throw new Error(json.message || 'Gagal memperbarui data')
+        throw new Error(json?.message || 'Gagal memperbarui data')
       }
 
       titipans.value[idx] = json.data
@@ -373,16 +363,8 @@ const handleToggleStatus = async (item) => {
 
   if (backendStatus.value === 'connected') {
     try {
-      const res = await fetch(`/api/titipans/${item.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json'
-        },
-        body: JSON.stringify(payload)
-      })
+      const { response: res, data: json } = await updateTitipanApi(item.id, payload)
       if (res.ok) {
-        const json = await res.json()
         const idx = titipans.value.findIndex((t) => t.id === item.id)
         if (idx !== -1) titipans.value[idx] = json.data
         showToast(`Status ${item.nama_pemesan} diubah menjadi ${statusBaru}!`)
@@ -410,23 +392,16 @@ const handleApplyAutoSplit = async () => {
     if (backendStatus.value === 'connected') {
       await Promise.all(
         titipans.value.map((item) =>
-          fetch(`/api/titipans/${item.id}`, {
-            method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-              Accept: 'application/json'
-            },
-            body: JSON.stringify({
-              kategori_id: Number(item.kategori_id),
-              nama_pemesan: item.nama_pemesan,
-              nama_menu: item.nama_menu,
-              jumlah: Number(item.jumlah),
-              harga_satuan: Number(item.harga_satuan),
-              ongkir_proporsional: ongkirPerOrang,
-              diskon_proporsional: diskonPerOrang,
-              status_bayar: item.status_bayar,
-              catatan: item.catatan || ''
-            })
+          updateTitipanApi(item.id, {
+            kategori_id: Number(item.kategori_id),
+            nama_pemesan: item.nama_pemesan,
+            nama_menu: item.nama_menu,
+            jumlah: Number(item.jumlah),
+            harga_satuan: Number(item.harga_satuan),
+            ongkir_proporsional: ongkirPerOrang,
+            diskon_proporsional: diskonPerOrang,
+            status_bayar: item.status_bayar,
+            catatan: item.catatan || ''
           })
         )
       )
@@ -454,10 +429,7 @@ const handleDelete = async (id, nama) => {
 
   if (backendStatus.value === 'connected') {
     try {
-      const res = await fetch(`/api/titipans/${id}`, {
-        method: 'DELETE',
-        headers: { Accept: 'application/json' }
-      })
+      const { response: res } = await deleteTitipanApi(id)
       if (!res.ok) throw new Error('Gagal menghapus di server')
       titipans.value = titipans.value.filter((t) => t.id !== id)
       showToast(`Pesanan ${nama} berhasil dihapus dari database.`)

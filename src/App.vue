@@ -9,25 +9,44 @@ import CardDetailModal from './components/CardDetailModal.vue'
 import { Sparkles, ArrowRight } from 'lucide-vue-next'
 import heroBG from '@/assets/hero-bg.jpg'
 import heroFS from '@/assets/hero-fs.jpg'
+import {
+  getToken,
+  clearAuth,
+  meApi,
+  logoutApi,
+  getTitipansApi,
+  onUnauthorized
+} from '@/services/api'
 
 // --- State Management ---
 const currentPage = ref('home') // 'home' | 'login' | 'register' | 'menu'
 const isLoading = ref(false)
 const authUser = ref(null)
 const activeSection = ref('utama')
+const sessionMessage = ref('')
 const apiStatus = ref({ connected: false, count: 0 })
 
 const checkLaravelApi = async () => {
+  if (!getToken()) {
+    apiStatus.value = { connected: false, count: 0 }
+    return
+  }
   try {
-    const [resKat, resTitipan] = await Promise.all([
-      fetch('/api/kategoris', { headers: { Accept: 'application/json' } }),
-      fetch('/api/titipans', { headers: { Accept: 'application/json' } })
+    const [{ response: resMe, data: meData }, { response: resTitipan, data: titipanData }] = await Promise.all([
+      meApi(),
+      getTitipansApi()
     ])
-    if (resKat.ok && resTitipan.ok) {
-      const jsonTitipan = await resTitipan.json()
+    if (resMe.ok && meData?.data) {
+      authUser.value = {
+        name: meData.data.name,
+        email: meData.data.email,
+        avatar: `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(meData.data.name)}`
+      }
+    }
+    if (resTitipan.ok) {
       apiStatus.value = {
         connected: true,
-        count: Array.isArray(jsonTitipan.data) ? jsonTitipan.data.length : 0
+        count: Array.isArray(titipanData?.data) ? titipanData.data.length : 0
       }
     }
   } catch {
@@ -171,22 +190,22 @@ const goToApiDemo = () => {
 }
 
 const goToOrmDemo = () => {
-  if (!authUser.value) {
-    authUser.value = {
-      name: 'Budi Pratama',
-      email: 'budi.pratama@gmail.com',
-      avatar: 'https://api.dicebear.com/7.x/adventurer/svg?seed=Budi',
-    }
+  if (!authUser.value || !getToken()) {
+    initialMainMenuNav.value = 'database'
+    goToLogin()
+    return
   }
   initialMainMenuNav.value = 'database'
   currentPage.value = 'menu'
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 const handleAuthSuccess = (userData) => {
+  sessionMessage.value = ''
   authUser.value = userData
   try {
     localStorage.setItem('nitipdong_profile', JSON.stringify(userData))
   } catch (e) {}
+  checkLaravelApi()
   currentPage.value = 'menu' // Langsung bawa ke Menu Utama setelah berhasil auth!
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
@@ -202,8 +221,13 @@ const handleUpdateUser = (userData) => {
   } catch (e) {}
 }
 
-const handleLogout = () => {
+const handleLogout = async () => {
+  await logoutApi()
   authUser.value = null
+  apiStatus.value = { connected: false, count: 0 }
+  try {
+    localStorage.removeItem('nitipdong_profile')
+  } catch {}
   currentPage.value = 'home'
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
@@ -269,6 +293,13 @@ onMounted(() => {
   window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('resize', onScroll, { passive: true })
   handleScrollSpy()
+  onUnauthorized((msg) => {
+    clearAuth()
+    authUser.value = null
+    apiStatus.value = { connected: false, count: 0 }
+    sessionMessage.value = msg || 'Sesi JWT berakhir atau tidak valid. Silakan login kembali.'
+    currentPage.value = 'login'
+  })
   checkLaravelApi()
 
   try {
@@ -429,6 +460,7 @@ onUnmounted(() => {
     <!-- MAIN VIEW ROUTING -->
     <template v-if="currentPage === 'login'">
       <LoginPage 
+        :session-message="sessionMessage"
         @back-home="goToHome"
         @switch-to-register="goToRegister"
         @auth-success="handleAuthSuccess"

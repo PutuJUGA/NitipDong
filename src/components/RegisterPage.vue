@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { Eye, EyeClosed } from 'lucide-vue-next'
 import CardTiltEffect from './CardTiltEffect.vue'
+import { registerApi } from '@/services/api'
 
 const emit = defineEmits(['back-home', 'switch-to-login', 'auth-success'])
 
@@ -34,28 +35,35 @@ const handleRegister = async () => {
   errorMessage.value = ''
   isLoading.value = true
 
-  // Simulasi pendaftaran akun baru
-  setTimeout(() => {
-    isLoading.value = false
+  try {
+    const { response, data } = await registerApi(fullName.value.trim(), email.value.trim(), password.value)
+
+    if (!response.ok) {
+      if (response.status === 422 && data?.errors) {
+        const firstErr = Object.values(data.errors)[0]?.[0]
+        errorMessage.value = firstErr || data.message || 'Validasi gagal.'
+      } else {
+        errorMessage.value = data?.message || 'Gagal mendaftarkan akun.'
+      }
+      return
+    }
+
+    const user = data.user || {}
     emit('auth-success', {
-      name: fullName.value,
-      email: email.value,
+      name: user.name || fullName.value,
+      email: user.email || email.value,
       phone: phone.value,
-      avatar: `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(fullName.value)}`,
+      avatar: `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(user.name || fullName.value)}`,
     })
-  }, 1000)
+  } catch {
+    errorMessage.value = 'Tidak dapat terhubung ke server Laravel (week11). Pastikan php artisan serve berjalan di port 8000.'
+  } finally {
+    isLoading.value = false
+  }
 }
 
 const handleGoogleRegister = async () => {
-  isLoading.value = true
-  setTimeout(() => {
-    isLoading.value = false
-    emit('auth-success', {
-      name: 'Budi Pratama',
-      email: 'budi.pratama@gmail.com',
-      avatar: 'https://api.dicebear.com/7.x/adventurer/svg?seed=Budi',
-    })
-  }, 900)
+  errorMessage.value = 'Silakan daftar dengan form email di bawah atau login menggunakan akun demo.'
 }
 </script>
 

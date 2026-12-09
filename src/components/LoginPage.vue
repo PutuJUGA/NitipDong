@@ -2,6 +2,14 @@
 import { ref } from 'vue'
 import { Eye, EyeClosed } from 'lucide-vue-next'
 import CardTiltEffect from './CardTiltEffect.vue'
+import { loginApi } from '@/services/api'
+
+const props = defineProps({
+  sessionMessage: {
+    type: String,
+    default: ''
+  }
+})
 
 const emit = defineEmits(['back-home', 'switch-to-register', 'auth-success'])
 
@@ -10,42 +18,52 @@ const password = ref('')
 const rememberMe = ref(false)
 const showPassword = ref(false)
 const isLoading = ref(false)
-const errorMessage = ref('')
+const errorMessage = ref(props.sessionMessage || '')
+
+const fillDemoAccount = () => {
+  emailOrUsername.value = 'admin@nitipdong.test'
+  password.value = 'password123'
+  errorMessage.value = ''
+}
 
 const handleLogin = async () => {
   if (!emailOrUsername.value || !password.value) {
-    errorMessage.value = 'Silakan isi email/username dan password!'
+    errorMessage.value = 'Silakan isi email dan password!'
     return
   }
 
   errorMessage.value = ''
   isLoading.value = true
 
-  // Simulasi API login
-  setTimeout(() => {
-    isLoading.value = false
-    const userName = emailOrUsername.value.includes('@') 
-      ? emailOrUsername.value.split('@')[0] 
-      : emailOrUsername.value
-    
+  try {
+    const { response, data } = await loginApi(emailOrUsername.value.trim(), password.value)
+
+    if (!response.ok) {
+      if (response.status === 422 && data?.errors) {
+        const firstErr = Object.values(data.errors)[0]?.[0]
+        errorMessage.value = firstErr || data.message || 'Validasi gagal.'
+      } else {
+        errorMessage.value = data?.message || 'Email atau password salah.'
+      }
+      return
+    }
+
+    const user = data.user || {}
     emit('auth-success', {
-      name: userName.charAt(0).toUpperCase() + userName.slice(1),
-      email: emailOrUsername.value.includes('@') ? emailOrUsername.value : `${emailOrUsername.value}@gmail.com`,
-      avatar: `https://api.dicebear.com/7.x/adventurer/svg?seed=${userName}`,
+      name: user.name || 'Admin NitipDong',
+      email: user.email || emailOrUsername.value,
+      avatar: `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(user.name || 'Admin')}`,
     })
-  }, 1000)
+  } catch {
+    errorMessage.value = 'Tidak dapat terhubung ke server Laravel (week11). Pastikan php artisan serve berjalan di port 8000.'
+  } finally {
+    isLoading.value = false
+  }
 }
 
 const handleGoogleLogin = async () => {
-  isLoading.value = true
-  setTimeout(() => {
-    isLoading.value = false
-    emit('auth-success', {
-      name: 'Budi Pratama',
-      email: 'budi.pratama@gmail.com',
-      avatar: 'https://api.dicebear.com/7.x/adventurer/svg?seed=Budi',
-    })
-  }, 900)
+  fillDemoAccount()
+  await handleLogin()
 }
 </script>
 
@@ -154,17 +172,26 @@ const handleGoogleLogin = async () => {
               </div>
             </div>
 
-            <!-- Remember Me -->
-            <div class="flex items-center gap-2 pt-1">
-              <input 
-                id="rememberMe" 
-                v-model="rememberMe" 
-                type="checkbox" 
-                class="w-4 h-4 rounded text-orange-500 focus:ring-orange-400 border-slate-300"
-              />
-              <label for="rememberMe" class="text-xs font-medium text-slate-600 cursor-pointer">
-                Ingat saya di perangkat ini
-              </label>
+            <!-- Remember Me & Demo Account -->
+            <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
+              <div class="flex items-center gap-2">
+                <input 
+                  id="rememberMe" 
+                  v-model="rememberMe" 
+                  type="checkbox" 
+                  class="w-4 h-4 rounded text-orange-500 focus:ring-orange-400 border-slate-300"
+                />
+                <label for="rememberMe" class="text-xs font-medium text-slate-600 cursor-pointer">
+                  Ingat saya
+                </label>
+              </div>
+              <button
+                type="button"
+                @click="fillDemoAccount"
+                class="text-xs font-extrabold text-orange-600 hover:text-orange-700 bg-orange-50 hover:bg-orange-100 px-3 py-1.5 rounded-xl border border-orange-200 transition cursor-pointer"
+              >
+                Isi Akun Demo (admin@nitipdong.test)
+              </button>
             </div>
 
             <!-- Submit Button -->
