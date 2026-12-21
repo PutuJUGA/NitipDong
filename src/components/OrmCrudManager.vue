@@ -532,7 +532,7 @@ onMounted(() => {
               Database &amp; RESTful API Titipan
             </h2>
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300 border border-orange-200 dark:border-orange-800">
-              Week 10 • Laravel API
+              Laravel API + JWT
             </span>
           </div>
           <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
@@ -593,8 +593,8 @@ onMounted(() => {
     >
       <AlertCircle class="w-4 h-4 shrink-0 mt-0.5" />
       <div>
-        <span class="font-bold">Backend Laravel (`week10/`) belum aktif di port 8000.</span>
-        Jalankan <code class="font-mono bg-amber-100 dark:bg-amber-900/60 px-1.5 py-0.5 rounded">cd week10 && php artisan serve</code> agar semua perubahan tersimpan permanen ke database SQLite/MySQL Laravel.
+        <span class="font-bold">Backend Laravel (`backend/`) belum aktif di port 8000.</span>
+        Jalankan <code class="font-mono bg-amber-100 dark:bg-amber-900/60 px-1.5 py-0.5 rounded">cd backend && php artisan serve</code> agar semua perubahan tersimpan permanen ke database SQLite/MySQL Laravel.
       </div>
     </div>
 
@@ -866,7 +866,7 @@ onMounted(() => {
     <!-- TAB 2: ENDPOINT RESTFUL API -->
     <div v-else-if="activeTab === 'schema'" class="space-y-4">
       <div class="p-6 rounded-3xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 space-y-4">
-        <h3 class="text-base font-black text-slate-900 dark:text-white">Daftar Endpoint RESTful API (`week10/routes/api.php`)</h3>
+        <h3 class="text-base font-black text-slate-900 dark:text-white">Daftar Endpoint RESTful API (`backend/routes/api.php`)</h3>
         <div class="overflow-x-auto text-xs">
           <table class="w-full text-left border-collapse">
             <thead>

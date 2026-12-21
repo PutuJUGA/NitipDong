@@ -56,7 +56,7 @@ const handleRegister = async () => {
       avatar: `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(user.name || fullName.value)}`,
     })
   } catch {
-    errorMessage.value = 'Tidak dapat terhubung ke server Laravel (week11). Pastikan php artisan serve berjalan di port 8000.'
+    errorMessage.value = 'Tidak dapat terhubung ke server Laravel (backend/). Pastikan php artisan serve berjalan di port 8000.'
   } finally {
     isLoading.value = false
   }

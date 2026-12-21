@@ -771,7 +771,7 @@ const selectRoom = (id) => {
               class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider"
               :class="activeNav === 'database' ? 'bg-white/20 text-white' : 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300'"
             >
-              WEEK 9
+              API + JWT
             </span>
           </button>
         </div>
@@ -910,7 +910,7 @@ const selectRoom = (id) => {
             @click="activeNav = activeNav === 'database' ? 'all' : 'database'"
             class="px-3 py-1.5 rounded-xl border text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
             :class="activeNav === 'database' ? 'bg-orange-500 text-white border-orange-500 shadow-xs' : 'border-orange-200 dark:border-zinc-700 text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-zinc-800 hover:bg-orange-100'"
-            title="Kelola Database & Eloquent ORM (Week 9)"
+            title="Kelola Database & RESTful API Laravel (JWT)"
           >
             <Database class="w-3.5 h-3.5" />
             <span class="hidden sm:inline">{{ activeNav === 'database' ? 'Kembali ke Room' : 'Database ORM' }}</span>
