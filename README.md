@@ -48,7 +48,7 @@ Aplikasi utama **NitipDong** (`src/`) terhubung langsung dengan backend Laravel 
 
 ---
 
-## 📁 Struktur Direktori Terpadu (1 Project)
+## Struktur Direktori Terpadu (1 Project)
 
 Seluruh tugas mingguan (Week 4 – Week 11) telah disatukan ke dalam **1 struktur proyek full-stack** tanpa folder terpisah:
 
@@ -99,16 +99,67 @@ NitipDong-main/
 
 ---
 
-## 📚 Detail & Letak Tugas Mingguan (Week 4 – Week 11)
+## Detail & Letak Tugas Mingguan (Week 4 – Week 11)
 
 Meskipun seluruh folder `week*` sudah disatukan menjadi **1 proyek Full-Stack (`src/` + `backend/`)**, setiap materi praktikum mingguan tetap diterapkan secara penuh dan dapat ditelusuri pada lokasi berkas berikut:
 
-| Minggu | Materi / Topik Praktikum | Penjelasan Implementasi di NitipDong | Letak Berkas dalam Proyek |
-| :---: | :--- | :--- | :--- |
-| **Week 4** | **REST API & Fetch Explorer** | Mengambil data katalog menu makanan secara asinkron (`fetch()`), filter kategori, pencarian, *loading state*, dan penanganan error `404`. | - [`public/api/menu-titipan.json`](public/api/menu-titipan.json)<br>- [`public/api/error-404.json`](public/api/error-404.json)<br>- [`src/components/ApiMenuExplorer.vue`](src/components/ApiMenuExplorer.vue) |
-| **Week 5** | **Server-Side Rendering (PHP / Blade)** | Rendering antarmuka HTML dinamis dari sisi server menggunakan data PHP dan template Blade + Tailwind CSS. | - [`backend/resources/views/titipan/index.blade.php`](backend/resources/views/titipan/index.blade.php)<br>- [`backend/resources/views/titipan/create.blade.php`](backend/resources/views/titipan/create.blade.php)<br>- [`backend/resources/views/titipan/edit.blade.php`](backend/resources/views/titipan/edit.blade.php) |
-| **Week 6** | **OOP PHP (Class, Enkapsulasi & Methods)** | Penerapan class OOP (`Titipan`, `Kategori`, `User`), properti terenkapsulasi, *casting*, accessor `getTotalTagihanAttribute()`, `formatRupiah()`, dan `isLunas()`. | - [`backend/app/Models/Titipan.php`](backend/app/Models/Titipan.php)<br>- [`backend/app/Models/Kategori.php`](backend/app/Models/Kategori.php)<br>- [`backend/app/Models/User.php`](backend/app/Models/User.php) |
-| **Week 7** | **Arsitektur MVC (Model-View-Controller)** | Pemisahan tegas antara **Model** (logika & data), **View** (antarmuka Blade), dan **Controller** (pengatur alur request & response). | - **Model:** [`backend/app/Models/`](backend/app/Models/)<br>- **Controller:** [`backend/app/Http/Controllers/TitipanController.php`](backend/app/Http/Controllers/TitipanController.php)<br>- **View:** [`backend/resources/views/titipan/`](backend/resources/views/titipan/)<br>- **Router:** [`backend/routes/web.php`](backend/routes/web.php) |
-| **Week 9** | **Laravel CRUD + Database & Eloquent ORM** | Migrasi multi-tabel relasional (`kategoris` `1:N` `titipans`), seeder data awal, relasi `hasMany` & `belongsTo`, serta dashboard CRUD + Auto-Split di web utama. | - [`backend/database/migrations/`](backend/database/migrations/)<br>- [`backend/database/seeders/DatabaseSeeder.php`](backend/database/seeders/DatabaseSeeder.php)<br>- [`src/components/OrmCrudManager.vue`](src/components/OrmCrudManager.vue) |
-| **Week 10** | **Controller, Routing, Validation & RESTful API** | 6 method resource (`index`, `create`, `store`, `edit`, `update`, `destroy`), validasi berbahasa Indonesia (`old()` & `@error`), CORS, Vite Proxy, serta RESTful API (`200`, `201`, `404`, `422`). | - [`backend/app/Http/Controllers/Api/TitipanApiController.php`](backend/app/Http/Controllers/Api/TitipanApiController.php)<br>- [`backend/routes/api.php`](backend/routes/api.php)<br>- [`backend/config/cors.php`](backend/config/cors.php)<br>- [`vite.config.js`](vite.config.js) |
-| **Week 11** | **JWT Authentication with Laravel** | Mengamankan API dengan `php-open-source-saver/jwt-auth`, `JWTSubject`, guard `api` (`jwt`), middleware `auth:api`, respon JSON `401 Unauthorized`, serta integrasi Login/Register/Logout & Bearer token di web utama. | - [`backend/app/Http/Controllers/Api/AuthController.php`](backend/app/Http/Controllers/Api/AuthController.php)<br>- [`backend/config/auth.php`](backend/config/auth.php) & [`backend/config/jwt.php`](backend/config/jwt.php)<br>- [`backend/bootstrap/app.php`](backend/bootstrap/app.php)<br>- [`src/services/api.js`](src/services/api.js)<br>- [`src/components/LoginPage.vue`](src/components/LoginPage.vue) & [`src/components/RegisterPage.vue`](src/components/RegisterPage.vue)<br>- [`src/App.vue`](src/App.vue) |
+## Week 4 — REST API & Fetch Explorer
+Implementasi: Mengambil data katalog menu secara asinkron (fetch()), filter kategori, pencarian, loading state, dan penanganan error 404.
+
+Letak Berkas:
+public/api/menu-titipan.json
+public/api/error-404.json
+src/components/ApiMenuExplorer.vue
+
+## Week 5 — Server-Side Rendering (PHP / Blade)
+Implementasi: Rendering antarmuka HTML dinamis dari sisi server menggunakan data PHP dan template Blade + Tailwind CSS.
+
+Letak Berkas:
+backend/resources/views/titipan/index.blade.php
+backend/resources/views/titipan/create.blade.php
+backend/resources/views/titipan/edit.blade.php
+
+## Week 6 — OOP PHP (Class, Enkapsulasi & Methods)
+Implementasi: Penerapan class OOP (Titipan, Kategori, User), properti terenkapsulasi, casting, accessor getTotalTagihanAttribute(), formatRupiah(), dan isLunas().
+
+Letak Berkas:
+backend/app/Models/Titipan.php
+backend/app/Models/Kategori.php
+backend/app/Models/User.php
+
+## Week 7 — Arsitektur MVC (Model-View-Controller)
+Implementasi: Pemisahan tegas antara Model (logika & data), View (antarmuka Blade), dan Controller (alur request & response).
+
+Letak Berkas:
+Model: backend/app/Models/
+Controller: backend/app/Http/Controllers/TitipanController.php
+View: backend/resources/views/titipan/
+Router: backend/routes/web.php
+
+## Week 9 — Laravel CRUD + Database & Eloquent ORM
+Implementasi: Migrasi multi-tabel relasional (kategoris 1:N titipans), seeder data awal, relasi hasMany & belongsTo, serta dashboard CRUD + Auto-Split di web utama.
+
+Letak Berkas:
+backend/database/migrations/
+backend/database/seeders/DatabaseSeeder.php
+src/components/OrmCrudManager.vue
+
+## Week 10 — Controller, Routing, Validation & RESTful API
+Implementasi: 6 method resource (index, create, store, edit, update, destroy), validasi berbahasa Indonesia (old() & @error), CORS, Vite Proxy, serta RESTful API (200, 201, 404, 422).
+
+Letak Berkas:
+backend/app/Http/Controllers/Api/TitipanApiController.php
+backend/routes/api.php
+backend/config/cors.php
+vite.config.js
+
+## Week 11 — JWT Authentication with Laravel
+Implementasi: Mengamankan API dengan php-open-source-saver/jwt-auth, JWTSubject, guard api (jwt), middleware auth:api, respon JSON 401 Unauthorized, serta integrasi Login/Register/Logout & Bearer token di web utama.
+
+Letak Berkas:
+backend/app/Http/Controllers/Api/AuthController.php
+backend/config/auth.php & backend/config/jwt.php
+backend/bootstrap/app.php
+src/services/api.js
+src/components/LoginPage.vue & src/components/RegisterPage.vue
+src/App.vue
