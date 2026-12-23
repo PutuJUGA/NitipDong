@@ -1,7 +1,48 @@
 const TOKEN_KEY = 'nitipdong_token'
 const USER_KEY = 'nitipdong_jwt_user'
 
+export const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '')
+
 let unauthorizedCallback = null
+
+export function resolveApiUrl(path, baseUrlOverride = API_BASE_URL) {
+  const base = (baseUrlOverride || '').trim().replace(/\/+$/, '')
+  if (/^https?:\/\//i.test(path)) return path
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`
+  return base ? `${base}${normalizedPath}` : normalizedPath
+}
+
+export function resolveStorageUrl(imagePath, fallbackUrl = null) {
+  if (imagePath) {
+    const cleanPath = String(imagePath).replace(/^\/+/, '')
+    return API_BASE_URL ? `${API_BASE_URL}/storage/${cleanPath}` : `/storage/${cleanPath}`
+  }
+  return fallbackUrl || null
+}
+
+export function getOriginComparison(targetBaseUrl = API_BASE_URL) {
+  const frontendOrigin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173'
+  const cleanBase = (targetBaseUrl || '').trim().replace(/\/+$/, '')
+  let targetOrigin = frontendOrigin
+  let mode = 'Vite Proxy (Same-Origin)'
+
+  if (cleanBase) {
+    try {
+      targetOrigin = new URL(cleanBase).origin
+      mode = targetOrigin === frontendOrigin ? 'Same-Origin' : 'Cross-Origin (CORS)'
+    } catch {
+      targetOrigin = cleanBase
+      mode = 'URL Tidak Valid'
+    }
+  }
+
+  return {
+    frontendOrigin,
+    targetOrigin,
+    isCrossOrigin: targetOrigin !== frontendOrigin,
+    mode,
+  }
+}
 
 export function onUnauthorized(callback) {
   unauthorizedCallback = callback
@@ -55,8 +96,14 @@ export function clearAuth() {
  * Helper fetch dengan injeksi Authorization: Bearer <token> & handler 401 otomatis.
  */
 export async function apiRequest(url, options = {}) {
-  const { skipUnauthorizedHandler = false, headers = {}, ...rest } = options
-  const token = getToken()
+  const {
+    skipUnauthorizedHandler = false,
+    skipAuthHeader = false,
+    baseUrlOverride = API_BASE_URL,
+    headers = {},
+    ...rest
+  } = options
+  const token = skipAuthHeader ? null : getToken()
 
   const mergedHeaders = {
     Accept: 'application/json',
@@ -73,7 +120,8 @@ export async function apiRequest(url, options = {}) {
     mergedHeaders.Authorization = `Bearer ${token}`
   }
 
-  const response = await fetch(url, {
+  const resolvedUrl = resolveApiUrl(url, baseUrlOverride)
+  const response = await fetch(resolvedUrl, {
     ...rest,
     headers: mergedHeaders,
   })
@@ -92,7 +140,25 @@ export async function apiRequest(url, options = {}) {
     }
   }
 
-  return { response, data }
+  return { response, data, url: resolvedUrl }
+}
+
+export async function healthApi(baseUrlOverride = API_BASE_URL) {
+  return apiRequest('/api/health', {
+    method: 'GET',
+    skipAuthHeader: true,
+    skipUnauthorizedHandler: true,
+    baseUrlOverride,
+  })
+}
+
+export async function testProtectedWithoutTokenApi(baseUrlOverride = API_BASE_URL) {
+  return apiRequest('/api/titipans', {
+    method: 'GET',
+    skipAuthHeader: true,
+    skipUnauthorizedHandler: true,
+    baseUrlOverride,
+  })
 }
 
 export async function loginApi(email, password) {

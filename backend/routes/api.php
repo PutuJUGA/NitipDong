@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 
 /**
  * ============================================================================
- * RESTFUL API ROUTES + JWT AUTHENTICATION: PERTEMUAN 11 (week11)
+ * RESTFUL API ROUTES + JWT + FILE STORAGE + CORS (Pertemuan 11 - 13)
  * ============================================================================
  */
 
@@ -15,9 +15,10 @@ use Illuminate\Support\Facades\Route;
 Route::get('/health', function () {
     return response()->json([
         'status'  => 'success',
-        'message' => 'RESTful API + JWT Auth Laravel NitipDong (Week 11) berjalan normal.',
+        'message' => 'RESTful API NitipDong (JWT + File Storage + CORS) berjalan normal.',
         'data'    => [
-            'timestamp' => now()->toIso8601String(),
+            'cors_allowed_origins' => config('cors.allowed_origins'),
+            'timestamp'            => now()->toIso8601String(),
         ],
     ], 200);
 });

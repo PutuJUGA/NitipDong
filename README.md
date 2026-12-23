@@ -51,7 +51,7 @@ Aplikasi utama **NitipDong** (`src/`) terhubung langsung dengan backend Laravel 
 
 ## Struktur Direktori Terpadu (1 Project)
 
-Seluruh tugas mingguan (Week 4 – Week 12) telah disatukan ke dalam **1 struktur proyek full-stack** tanpa folder terpisah:
+Seluruh tugas mingguan (Week 4 – Week 13) telah disatukan ke dalam **1 struktur proyek full-stack** tanpa folder terpisah:
 
 ```text
 NitipDong-main/
@@ -100,7 +100,7 @@ NitipDong-main/
 
 ---
 
-## Detail & Letak Tugas Mingguan (Week 4 – Week 12)
+## Detail & Letak Tugas Mingguan (Week 4 – Week 13)
 
 Meskipun seluruh folder `week*` sudah disatukan menjadi **1 proyek Full-Stack (`src/` + `backend/`)**, setiap materi praktikum mingguan tetap diterapkan secara penuh dan dapat ditelusuri pada lokasi berkas berikut:
 
@@ -181,5 +181,19 @@ backend/resources/views/titipan/index.blade.php
 backend/resources/views/titipan/create.blade.php
 backend/resources/views/titipan/edit.blade.php
 vite.config.js
+src/services/api.js
+src/components/OrmCrudManager.vue
+
+## Week 13 — CORS & API Integration (Sprint 11)
+Implementasi: Integrasi full-stack antara frontend Vue.js 3 dan RESTful API Laravel lintas origin tanpa CORS error:
+- **Task 01 (Configure CORS):** `backend/config/cors.php` mengizinkan `localhost:5173`, `127.0.0.1:5173`, `localhost:3000`, `127.0.0.1:3000`, serta env `FRONTEND_URL` & `CORS_ALLOWED_ORIGINS`.
+- **Task 02 (Consume Titipan API):** `src/services/api.js` mendukung mode Vite Proxy (default) maupun mode *cross-origin* langsung melalui `VITE_API_BASE_URL` (lihat `.env.example`), lengkap dengan `resolveApiUrl()`, `resolveStorageUrl()`, `healthApi()`, dan `getOriginComparison()`.
+- **Task 03 (Connect CRUD, JWT & Testing):** Seluruh alur `GET`, `POST` (`FormData` + upload gambar), `PUT` (edit / toggle status / Auto-Split), `DELETE`, `JWT` (`Authorization: Bearer`), dan uji `CORS` tersedia langsung pada `OrmCrudManager.vue` (termasuk panel **Endpoint & Uji CORS / API** serta **Checklist Interaktif 13 Kriteria**).
+
+Letak Berkas:
+.env.example
+backend/config/cors.php
+backend/routes/api.php
+backend/tests/Feature/CorsAndApiIntegrationTest.php
 src/services/api.js
 src/components/OrmCrudManager.vue

@@ -15,10 +15,19 @@ import {
   Calculator,
   AlertCircle,
   ImagePlus,
-  X
+  X,
+  Globe,
+  ShieldCheck,
+  Play
 } from 'lucide-vue-next'
 import {
+  API_BASE_URL,
   getToken,
+  resolveStorageUrl,
+  getOriginComparison,
+  healthApi,
+  meApi,
+  testProtectedWithoutTokenApi,
   getKategorisApi,
   getTitipansApi,
   createTitipanApi,
@@ -150,10 +159,128 @@ const editForm = ref({
 const getImageSrc = (item) => {
   if (!item) return null
   if (item.image_data_url) return item.image_data_url
-  if (item.image) return `/storage/${item.image}`
-  if (item.image_url) return item.image_url
-  return null
+  return resolveStorageUrl(item.image, item.image_url)
 }
+
+// --- STATE UJI INTEGRASI API & CORS (Pertemuan 13 / Sprint 11) ---
+const testTargetOrigin = ref(API_BASE_URL || 'http://127.0.0.1:8000')
+const isTestingApi = ref(false)
+const testResult = ref(null) // { ok, label, statusText, url, json, note }
+
+const activeOriginInfo = computed(() => getOriginComparison(API_BASE_URL))
+const testerOriginInfo = computed(() => getOriginComparison(testTargetOrigin.value))
+
+const runIntegrationTest = async (scenario) => {
+  isTestingApi.value = true
+  testResult.value = null
+  try {
+    if (scenario === 'get_titipans') {
+      const { response, data, url } = await getTitipansApi()
+      testResult.value = {
+        ok: response.ok,
+        label: 'GET /api/titipans (Bearer JWT)',
+        statusText: `${response.status} ${response.statusText || (response.ok ? 'OK' : 'ERROR')}`,
+        url,
+        json: JSON.stringify(data, null, 2),
+        note: response.ok
+          ? `Berhasil mengambil ${Array.isArray(data?.data) ? data.data.length : 0} data titipan dari Laravel API.`
+          : 'Gagal mengambil data. Pastikan sudah login JWT dan server Laravel berjalan.'
+      }
+    } else if (scenario === 'cors_health') {
+      const target = testTargetOrigin.value.trim().replace(/\/+$/, '')
+      const { response, data, url } = await healthApi(target)
+      testResult.value = {
+        ok: response.ok,
+        label: 'CORS Check · GET /api/health',
+        statusText: `${response.status} ${response.statusText || (response.ok ? 'OK' : 'ERROR')}`,
+        url,
+        json: JSON.stringify(data, null, 2),
+        note: testerOriginInfo.value.isCrossOrigin
+          ? `Cross-Origin (${testerOriginInfo.value.frontendOrigin} → ${testerOriginInfo.value.targetOrigin}) DIIZINKAN oleh response header CORS Laravel!`
+          : 'Request berhasil (same-origin / Vite proxy).'
+      }
+    } else if (scenario === 'jwt_me') {
+      const { response, data, url } = await meApi()
+      testResult.value = {
+        ok: response.ok,
+        label: 'JWT Protected · GET /api/me',
+        statusText: `${response.status} ${response.statusText || (response.ok ? 'OK' : 'ERROR')}`,
+        url,
+        json: JSON.stringify(data, null, 2),
+        note: response.ok
+          ? 'Token JWT valid dikirim melalui header Authorization: Bearer <token>.'
+          : 'Token tidak tersedia atau invalid. Silakan login terlebih dahulu.'
+      }
+    } else if (scenario === 'jwt_unauth') {
+      const { response, data, url } = await testProtectedWithoutTokenApi(API_BASE_URL)
+      testResult.value = {
+        ok: response.status === 401,
+        label: 'JWT Guard · GET /api/titipans (Tanpa Token)',
+        statusText: `${response.status} ${response.statusText || (response.status === 401 ? 'Unauthorized' : '')}`,
+        url,
+        json: JSON.stringify(data, null, 2),
+        note: response.status === 401
+          ? 'Sesuai ekspektasi! Middleware auth:api menolak akses tanpa token (401 Unauthorized). Sesi login kamu tetap aman.'
+          : 'Respons tidak sesuai ekspektasi 401.'
+      }
+    }
+  } catch (err) {
+    testResult.value = {
+      ok: false,
+      label: `Gagal · ${scenario}`,
+      statusText: 'NETWORK / CORS ERROR',
+      url: scenario === 'cors_health' ? `${testTargetOrigin.value}/api/health` : '/api/...',
+      json: err?.message || String(err),
+      note: 'Periksa apakah server Laravel berjalan (php artisan serve) dan origin frontend ada di allowed_origins pada backend/config/cors.php.'
+    }
+  } finally {
+    isTestingApi.value = false
+  }
+}
+
+// --- CHECKLIST INTERAKTIF PERTEMUAN 13 (13 Kriteria) ---
+const CHECKLIST_KEY = 'nitipdong_week13_checklist'
+const defaultChecklistItems = [
+  { id: 1, text: 'CORS dipahami dan dikonfigurasi di backend/config/cors.php.', done: true },
+  { id: 2, text: 'Origin frontend (localhost:5173 / localhost:3000) dikenali.', done: true },
+  { id: 3, text: 'Frontend dapat mengakses Laravel API tanpa CORS error.', done: false },
+  { id: 4, text: 'GET API (/api/titipans & /api/kategoris) berhasil.', done: false },
+  { id: 5, text: 'POST API (tambah titipan + FormData foto) berhasil.', done: false },
+  { id: 6, text: 'UPDATE API (edit / ganti foto / toggle Lunas) berhasil.', done: false },
+  { id: 7, text: 'DELETE API (hapus record + file gambar) berhasil.', done: false },
+  { id: 8, text: 'JSON response diproses dengan response.json().', done: true },
+  { id: 9, text: 'Data titipan & foto tampil dinamis di frontend Vue.', done: false },
+  { id: 10, text: 'Login API (/api/login) menghasilkan JWT token.', done: false },
+  { id: 11, text: 'Header Authorization: Bearer <token> dikirim otomatis.', done: true },
+  { id: 12, text: 'Protected API (/api/me & /api/titipans) terproteksi 401.', done: false },
+  { id: 13, text: 'Commit dan Push perubahan ke repository selesai.', done: false }
+]
+
+const checklistItems = ref(defaultChecklistItems.map((i) => ({ ...i })))
+
+const loadChecklist = () => {
+  try {
+    const saved = localStorage.getItem(CHECKLIST_KEY)
+    if (saved) {
+      const parsed = JSON.parse(saved)
+      if (Array.isArray(parsed) && parsed.length === defaultChecklistItems.length) {
+        checklistItems.value = parsed
+      }
+    }
+  } catch {}
+}
+
+const toggleChecklistItem = (id) => {
+  const item = checklistItems.value.find((c) => c.id === id)
+  if (item) {
+    item.done = !item.done
+    try {
+      localStorage.setItem(CHECKLIST_KEY, JSON.stringify(checklistItems.value))
+    } catch {}
+  }
+}
+
+const checklistDoneCount = computed(() => checklistItems.value.filter((i) => i.done).length)
 
 const openImagePreview = (item) => {
   const src = getImageSrc(item)
@@ -665,6 +792,7 @@ const stats = computed(() => {
 })
 
 onMounted(() => {
+  loadChecklist()
   loadFromApi()
 })
 </script>
@@ -686,11 +814,11 @@ onMounted(() => {
               Database &amp; RESTful API Titipan
             </h2>
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300 border border-orange-200 dark:border-orange-800">
-              Week 12 • File Storage &amp; API
+              Week 13 • CORS &amp; API Integration
             </span>
           </div>
           <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-            Terhubung langsung via Vite Proxy (<code class="text-xs font-mono font-bold text-orange-600 dark:text-orange-400">/api/titipans</code> &amp; <code class="text-xs font-mono font-bold text-orange-600 dark:text-orange-400">/api/kategoris</code>) ke Backend Laravel.
+            Mode aktif: <strong class="text-slate-700 dark:text-zinc-200">{{ activeOriginInfo.mode }}</strong> • Terhubung ke <code class="text-xs font-mono font-bold text-orange-600 dark:text-orange-400">/api/titipans</code> &amp; <code class="text-xs font-mono font-bold text-orange-600 dark:text-orange-400">/api/kategoris</code> (JWT + FormData).
           </p>
         </div>
       </div>
@@ -786,7 +914,7 @@ onMounted(() => {
         :style="activeTab === 'schema' ? { backgroundColor: currentTheme.primary } : {}"
       >
         <FolderGit2 class="w-3.5 h-3.5" />
-        <span>Endpoint RESTful API</span>
+        <span>Endpoint &amp; Uji CORS / API</span>
       </button>
 
       <button
@@ -796,7 +924,7 @@ onMounted(() => {
         :style="activeTab === 'checklist' ? { backgroundColor: currentTheme.primary } : {}"
       >
         <Code2 class="w-3.5 h-3.5" />
-        <span>Checklist Pertemuan 12</span>
+        <span>Checklist Pertemuan 13</span>
       </button>
     </div>
 
@@ -1041,10 +1169,161 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- TAB 2: ENDPOINT RESTFUL API -->
+    <!-- TAB 2: ENDPOINT & UJI INTEGRASI CORS / JWT / API -->
     <div v-else-if="activeTab === 'schema'" class="space-y-4">
       <div class="p-6 rounded-3xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 space-y-4">
-        <h3 class="text-base font-black text-slate-900 dark:text-white">Daftar Endpoint RESTful API (`backend/routes/api.php`)</h3>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+              <Globe class="w-4 h-4" :style="{ color: currentTheme.primary }" />
+              <span>Demo &amp; Uji Integrasi CORS, JWT, dan REST API</span>
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+              Uji langsung komunikasi frontend (<code class="font-mono">{{ testerOriginInfo.frontendOrigin }}</code>) ke backend Laravel secara real-time.
+            </p>
+          </div>
+          <span
+            class="px-3 py-1 rounded-full text-[11px] font-black border self-start sm:self-auto"
+            :class="testerOriginInfo.isCrossOrigin
+              ? 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800'
+              : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'"
+          >
+            {{ testerOriginInfo.isCrossOrigin ? 'CROSS-ORIGIN (CORS CHECK)' : 'SAME-ORIGIN' }}
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+          <div class="md:col-span-2">
+            <label class="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1">
+              Target Origin API Laravel (untuk uji CORS langsung)
+            </label>
+            <input
+              v-model="testTargetOrigin"
+              type="text"
+              placeholder="http://127.0.0.1:8000"
+              class="w-full px-3.5 py-2 rounded-xl text-xs font-mono bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white"
+            >
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              @click="testTargetOrigin = 'http://127.0.0.1:8000'"
+              class="flex-1 px-3 py-2 rounded-xl text-[11px] font-bold bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200 hover:bg-slate-200 transition cursor-pointer"
+            >
+              127.0.0.1:8000
+            </button>
+            <button
+              type="button"
+              @click="testTargetOrigin = 'http://localhost:8000'"
+              class="flex-1 px-3 py-2 rounded-xl text-[11px] font-bold bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200 hover:bg-slate-200 transition cursor-pointer"
+            >
+              localhost:8000
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <button
+            type="button"
+            :disabled="isTestingApi"
+            @click="runIntegrationTest('cors_health')"
+            class="p-3 rounded-2xl border border-purple-200 dark:border-purple-800 bg-purple-50/70 dark:bg-purple-950/30 hover:bg-purple-100/70 text-left transition cursor-pointer disabled:opacity-50"
+          >
+            <div class="flex items-center justify-between text-xs font-black text-purple-700 dark:text-purple-300">
+              <span>01 · Uji CORS Langsung</span>
+              <Play class="w-3.5 h-3.5" />
+            </div>
+            <p class="text-[11px] text-purple-600/80 dark:text-purple-400/80 mt-1 font-mono">GET /api/health</p>
+          </button>
+
+          <button
+            type="button"
+            :disabled="isTestingApi"
+            @click="runIntegrationTest('get_titipans')"
+            class="p-3 rounded-2xl border border-sky-200 dark:border-sky-800 bg-sky-50/70 dark:bg-sky-950/30 hover:bg-sky-100/70 text-left transition cursor-pointer disabled:opacity-50"
+          >
+            <div class="flex items-center justify-between text-xs font-black text-sky-700 dark:text-sky-300">
+              <span>02 · GET Data Titipan</span>
+              <Play class="w-3.5 h-3.5" />
+            </div>
+            <p class="text-[11px] text-sky-600/80 dark:text-sky-400/80 mt-1 font-mono">GET /api/titipans + JWT</p>
+          </button>
+
+          <button
+            type="button"
+            :disabled="isTestingApi"
+            @click="runIntegrationTest('jwt_me')"
+            class="p-3 rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 hover:bg-emerald-100/70 text-left transition cursor-pointer disabled:opacity-50"
+          >
+            <div class="flex items-center justify-between text-xs font-black text-emerald-700 dark:text-emerald-300">
+              <span>03 · JWT Valid (/me)</span>
+              <ShieldCheck class="w-3.5 h-3.5" />
+            </div>
+            <p class="text-[11px] text-emerald-600/80 dark:text-emerald-400/80 mt-1 font-mono">Authorization: Bearer ...</p>
+          </button>
+
+          <button
+            type="button"
+            :disabled="isTestingApi"
+            @click="runIntegrationTest('jwt_unauth')"
+            class="p-3 rounded-2xl border border-rose-200 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/30 hover:bg-rose-100/70 text-left transition cursor-pointer disabled:opacity-50"
+          >
+            <div class="flex items-center justify-between text-xs font-black text-rose-700 dark:text-rose-300">
+              <span>04 · JWT Tanpa Token (401)</span>
+              <ShieldCheck class="w-3.5 h-3.5" />
+            </div>
+            <p class="text-[11px] text-rose-600/80 dark:text-rose-400/80 mt-1 font-mono">GET /api/titipans (tanpa header)</p>
+          </button>
+
+          <button
+            type="button"
+            @click="openAddModal"
+            class="p-3 rounded-2xl border border-orange-200 dark:border-orange-800 bg-orange-50/70 dark:bg-orange-950/30 hover:bg-orange-100/70 text-left transition cursor-pointer"
+          >
+            <div class="flex items-center justify-between text-xs font-black text-orange-700 dark:text-orange-300">
+              <span>05 · CREATE + FormData</span>
+              <Plus class="w-3.5 h-3.5" />
+            </div>
+            <p class="text-[11px] text-orange-600/80 dark:text-orange-400/80 mt-1 font-mono">Buka modal tambah titipan</p>
+          </button>
+
+          <button
+            type="button"
+            @click="activeTab = 'crud'"
+            class="p-3 rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 hover:bg-amber-100/70 text-left transition cursor-pointer"
+          >
+            <div class="flex items-center justify-between text-xs font-black text-amber-700 dark:text-amber-300">
+              <span>06 · UPDATE &amp; DELETE</span>
+              <Pencil class="w-3.5 h-3.5" />
+            </div>
+            <p class="text-[11px] text-amber-600/80 dark:text-amber-400/80 mt-1 font-mono">Ke tabel CRUD titipan</p>
+          </button>
+        </div>
+
+        <div
+          v-if="testResult"
+          class="rounded-2xl border overflow-hidden"
+          :class="testResult.ok ? 'border-emerald-200 dark:border-emerald-800' : 'border-rose-200 dark:border-rose-800'"
+        >
+          <div
+            class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold"
+            :class="testResult.ok ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300'"
+          >
+            <span>{{ testResult.label }}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-white/80 dark:bg-zinc-900/60">
+              {{ testResult.statusText }}
+            </span>
+          </div>
+          <div class="px-4 py-2 bg-slate-50 dark:bg-zinc-800/70 text-[11px] text-slate-600 dark:text-zinc-300 border-t border-slate-200/70 dark:border-zinc-700/70">
+            <div><strong class="font-bold">URL:</strong> <code class="font-mono">{{ testResult.url }}</code></div>
+            <div class="mt-0.5">{{ testResult.note }}</div>
+          </div>
+          <pre class="p-4 bg-slate-950 text-emerald-300 text-[11px] font-mono overflow-x-auto max-h-64 overflow-y-auto">{{ testResult.json }}</pre>
+        </div>
+      </div>
+
+      <div class="p-6 rounded-3xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 space-y-4">
+        <h3 class="text-base font-black text-slate-900 dark:text-white">Daftar Endpoint RESTful API (<code class="font-mono text-sm">backend/routes/api.php</code>)</h3>
         <div class="overflow-x-auto text-xs">
           <table class="w-full text-left border-collapse">
             <thead>
@@ -1056,7 +1335,8 @@ onMounted(() => {
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-zinc-800 font-mono">
-              <tr><td class="py-2 pr-4 font-bold text-emerald-600">GET</td><td class="py-2 pr-4">/api/kategoris</td><td class="py-2 pr-4">200</td><td class="py-2 font-sans">Daftar kategori dropdown</td></tr>
+              <tr><td class="py-2 pr-4 font-bold text-purple-600">GET</td><td class="py-2 pr-4">/api/health</td><td class="py-2 pr-4">200</td><td class="py-2 font-sans">Public health check &amp; info CORS allowed origins</td></tr>
+              <tr><td class="py-2 pr-4 font-bold text-emerald-600">GET</td><td class="py-2 pr-4">/api/kategoris</td><td class="py-2 pr-4">200</td><td class="py-2 font-sans">Daftar kategori dropdown (JWT)</td></tr>
               <tr><td class="py-2 pr-4 font-bold text-emerald-600">GET</td><td class="py-2 pr-4">/api/titipans</td><td class="py-2 pr-4">200</td><td class="py-2 font-sans">Semua titipan + relasi kategori &amp; total_tagihan</td></tr>
               <tr><td class="py-2 pr-4 font-bold text-sky-600">POST</td><td class="py-2 pr-4">/api/titipans</td><td class="py-2 pr-4">201 / 422</td><td class="py-2 font-sans">Tambah titipan baru (<code class="font-mono">multipart/form-data</code> + upload <code class="font-mono">image</code>)</td></tr>
               <tr><td class="py-2 pr-4 font-bold text-emerald-600">GET</td><td class="py-2 pr-4">/api/titipans/{id}</td><td class="py-2 pr-4">200 / 404</td><td class="py-2 font-sans">Detail 1 titipan beserta <code class="font-mono">image</code> &amp; <code class="font-mono">image_url</code></td></tr>
@@ -1068,29 +1348,56 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- TAB 3: CHECKLIST PERTEMUAN 12 -->
+    <!-- TAB 3: CHECKLIST PERTEMUAN 13 (13 KRITERIA INTERAKTIF) -->
     <div v-else-if="activeTab === 'checklist'" class="space-y-4">
-      <div class="p-6 rounded-3xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 space-y-3">
-        <h3 class="text-base font-black text-slate-900 dark:text-white mb-2">Checklist Sprint 10 — Pertemuan 12 (File Storage &amp; File Upload)</h3>
-        <div class="p-3 rounded-xl border border-slate-200 dark:border-zinc-800 flex items-center gap-3 text-xs">
-          <Check class="w-4 h-4 text-emerald-500 shrink-0" />
-          <span><strong>Task 01 (Database):</strong> Migration kolom <code class="font-mono">image</code> nullable di tabel <code class="font-mono">titipans</code> + <code class="font-mono">$fillable</code> &amp; accessor <code class="font-mono">image_url</code> pada model <code class="font-mono">Titipan</code>.</span>
+      <div class="p-6 rounded-3xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-black text-slate-900 dark:text-white">Checklist Sprint 11 — Pertemuan 13 (CORS &amp; API Integration)</h3>
+            <p class="text-xs text-slate-500 dark:text-zinc-400">Centang setiap kriteria saat melakukan demo end-to-end (tersimpan otomatis di browser).</p>
+          </div>
+          <span
+            class="px-3 py-1 rounded-full text-xs font-black border self-start sm:self-auto"
+            :class="checklistDoneCount === checklistItems.length
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
+              : 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800'"
+          >
+            {{ checklistDoneCount }} / {{ checklistItems.length }} selesai
+          </span>
         </div>
-        <div class="p-3 rounded-xl border border-slate-200 dark:border-zinc-800 flex items-center gap-3 text-xs">
-          <Check class="w-4 h-4 text-emerald-500 shrink-0" />
-          <span><strong>Task 02 (Upload):</strong> Form <code class="font-mono">multipart/form-data</code> (Blade &amp; Vue <code class="font-mono">FormData</code>), ambil file via <code class="font-mono">$request-&gt;file('image')</code> &amp; simpan ke <code class="font-mono">store('titipans', 'public')</code>.</span>
+
+        <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
+          <div
+            class="h-full rounded-full transition-all duration-300"
+            :style="{
+              width: `${Math.round((checklistDoneCount / checklistItems.length) * 100)}%`,
+              backgroundColor: checklistDoneCount === checklistItems.length ? '#10b981' : currentTheme.primary
+            }"
+          />
         </div>
-        <div class="p-3 rounded-xl border border-slate-200 dark:border-zinc-800 flex items-center gap-3 text-xs">
-          <Check class="w-4 h-4 text-emerald-500 shrink-0" />
-          <span><strong>Task 03 (Validation):</strong> Aturan <code class="font-mono">required|image|max:2048</code> pada <code class="font-mono">store()</code> &amp; <code class="font-mono">nullable|image|max:2048</code> pada <code class="font-mono">update()</code> beserta pesan berbahasa Indonesia.</span>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <label
+            v-for="item in checklistItems"
+            :key="item.id"
+            class="p-3 rounded-xl border flex items-start gap-3 text-xs cursor-pointer transition select-none"
+            :class="item.done
+              ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20 text-slate-800 dark:text-zinc-100'
+              : 'border-slate-200 dark:border-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-800/50 text-slate-600 dark:text-zinc-300'"
+          >
+            <input
+              type="checkbox"
+              :checked="item.done"
+              @change="toggleChecklistItem(item.id)"
+              class="mt-0.5 accent-emerald-600 shrink-0"
+            >
+            <span><strong>{{ String(item.id).padStart(2, '0') }}.</strong> {{ item.text }}</span>
+          </label>
         </div>
-        <div class="p-3 rounded-xl border border-slate-200 dark:border-zinc-800 flex items-center gap-3 text-xs">
-          <Check class="w-4 h-4 text-emerald-500 shrink-0" />
-          <span><strong>Task 04 (Display):</strong> Render gambar dari path database via <code class="font-mono">asset('storage/' . $item-&gt;image)</code> di Blade &amp; Vite proxy <code class="font-mono">/storage</code> di Vue + preview lightbox.</span>
-        </div>
-        <div class="p-3 rounded-xl border border-slate-200 dark:border-zinc-800 flex items-center gap-3 text-xs">
-          <Check class="w-4 h-4 text-emerald-500 shrink-0" />
-          <span><strong>Cleanup &amp; CRUD Lama:</strong> File lama otomatis terhapus saat ganti gambar / hapus titipan; toggle status Lunas &amp; Auto-Split tetap berjalan normal.</span>
+
+        <div class="p-4 rounded-2xl bg-slate-900 text-white text-xs space-y-1">
+          <div class="text-[10px] font-black uppercase tracking-wider text-orange-300">Definition of Done</div>
+          <p class="font-bold">Frontend Vue.js 3 berhasil berkomunikasi penuh dengan REST API Laravel untuk menampilkan dan mengelola data titipan (GET, POST + FormData, PUT, DELETE, JWT, dan CORS tanpa error).</p>
         </div>
       </div>
     </div>

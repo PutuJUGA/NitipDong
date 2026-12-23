@@ -164,3 +164,29 @@ curl -X POST http://127.0.0.1:8000/api/titipans \
   -F "harga_satuan=15000" \
   -F "status_bayar=Belum Lunas"
 ```
+
+
+---
+
+## Pertemuan 13 — CORS & API Integration (Sprint 11)
+
+### Konfigurasi CORS (`config/cors.php`)
+Default origin yang diizinkan:
+- `http://localhost:5173` & `http://127.0.0.1:5173` (Vite / Vue.js 3)
+- `http://localhost:3000` & `http://127.0.0.1:3000`
+- Tambahan dinamis melalui env `FRONTEND_URL` atau `CORS_ALLOWED_ORIGINS` (dipisahkan koma).
+
+### Uji Preflight & Header CORS via cURL
+```bash
+# 1. Uji GET lintas origin dari localhost:5173 -> harus ada Access-Control-Allow-Origin
+curl -i -H "Origin: http://localhost:5173" http://127.0.0.1:8000/api/health
+
+# 2. Uji OPTIONS preflight untuk endpoint CRUD + Bearer token
+curl -i -X OPTIONS http://127.0.0.1:8000/api/titipans \
+  -H "Origin: http://localhost:5173" \
+  -H "Access-Control-Request-Method: POST" \
+  -H "Access-Control-Request-Headers: Authorization, Content-Type"
+
+# 3. Jalankan automated feature test CORS + JWT + CRUD + File Upload
+php artisan test tests/Feature/CorsAndApiIntegrationTest.php
+```
