@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import ScrollExpandMedia from './components/ScrollExpandMedia.vue'
 import HeroBentoSection from './components/HeroBentoSection.vue'
 import LoginPage from './components/LoginPage.vue'
@@ -25,6 +25,39 @@ const authUser = ref(null)
 const activeSection = ref('utama')
 const sessionMessage = ref('')
 const apiStatus = ref({ connected: false, count: 0 })
+
+// --- Dynamic SEO Metadata per halaman (Week 14) ---
+const PAGE_META = {
+  home: {
+    title: 'NitipDong — Aplikasi Titip Makanan Bareng & Split Bill Otomatis',
+    description: 'NitipDong membantu sirkelmu mengumpulkan pesanan titip makanan, menghitung auto-split ongkir & diskon secara adil, dan memantau status pembayaran teman.'
+  },
+  login: {
+    title: 'Masuk Akun | NitipDong',
+    description: 'Masuk ke akun NitipDong untuk mengelola room titipan makanan, auto-split tagihan, dan RESTful API dengan autentikasi JWT.'
+  },
+  register: {
+    title: 'Daftar Akun Baru | NitipDong',
+    description: 'Buat akun NitipDong gratis untuk mulai mengatur titipan makanan bareng teman tanpa pusing menghitung patungan.'
+  },
+  menu: {
+    title: 'Dashboard Titipan & Auto-Split | NitipDong',
+    description: 'Kelola daftar pesanan titipan makanan, upload foto bukti menu, auto-split ongkir dan diskon, serta pantau status Lunas secara real-time.'
+  }
+}
+
+const updatePageMeta = (page) => {
+  const meta = PAGE_META[page] || PAGE_META.home
+  document.title = meta.title
+  const descTag = document.querySelector('meta[name="description"]')
+  if (descTag) descTag.setAttribute('content', meta.description)
+  const ogTitle = document.querySelector('meta[property="og:title"]')
+  if (ogTitle) ogTitle.setAttribute('content', meta.title)
+  const ogDesc = document.querySelector('meta[property="og:description"]')
+  if (ogDesc) ogDesc.setAttribute('content', meta.description)
+}
+
+watch(currentPage, (page) => updatePageMeta(page), { immediate: true })
 
 const checkLaravelApi = async () => {
   if (!getToken()) {
@@ -335,14 +368,18 @@ onUnmounted(() => {
   <div class="bg-slate-50 text-slate-900 min-h-screen font-sans selection:bg-orange-500 selection:text-white">
     
     <!-- Active Navigation Bar (Hanya tampil di luar Menu Utama) -->
-    <nav v-if="currentPage !== 'menu'" class="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b border-orange-100 px-4 sm:px-8 py-3 flex items-center justify-between shadow-xs">
+    <header v-if="currentPage !== 'menu'">
+    <nav aria-label="Navigasi utama NitipDong" class="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b border-orange-100 px-4 sm:px-8 py-3 flex items-center justify-between shadow-xs">
       <div 
         @click="goToHome" 
         class="flex items-center gap-3 cursor-pointer group"
       >
         <img 
           src="/LOGO.svg" 
-          alt="NitipDong Logo" 
+          alt="Logo NitipDong" 
+          width="40"
+          height="40"
+          decoding="async"
           class="h-10 w-auto group-hover:scale-105 transition-transform object-contain"
         />
         <span class="font-black text-2xl tracking-tight text-slate-900">
@@ -441,7 +478,7 @@ onUnmounted(() => {
           :class="currentPage === 'menu' ? 'ring-2 ring-orange-500 bg-orange-50/50' : ''"
           title="Buka Menu Utama"
         >
-          <img :src="authUser.avatar" class="w-6 h-6 rounded-full bg-orange-100" />
+          <img :src="authUser.avatar" :alt="`Avatar ${authUser.name}`" width="24" height="24" decoding="async" class="w-6 h-6 rounded-full bg-orange-100" />
           <span class="text-xs font-black text-slate-800 hidden sm:inline">{{ authUser.name }}</span>
           <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-orange-100 text-orange-600 uppercase">Dashboard</span>
         </button>
@@ -456,8 +493,10 @@ onUnmounted(() => {
         </button>
       </div>
     </nav>
+    </header>
 
     <!-- MAIN VIEW ROUTING -->
+    <main>
     <template v-if="currentPage === 'login'">
       <LoginPage 
         :session-message="sessionMessage"
@@ -544,7 +583,7 @@ onUnmounted(() => {
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
             <!-- Langkah 1 Card -->
-            <div 
+            <article 
               @click="openStepDetail(0)"
               class="bg-slate-50 border-2 border-orange-100 p-8 rounded-3xl relative space-y-4 hover:border-orange-400 hover:shadow-2xl hover:shadow-orange-500/10 hover:-translate-y-1.5 transition-all duration-300 group cursor-pointer flex flex-col justify-between"
             >
@@ -566,10 +605,10 @@ onUnmounted(() => {
               <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between text-xs font-bold text-orange-500 group-hover:text-orange-600">
                 <span class="flex items-center gap-1">Lihat Visual & Panduan <ArrowRight class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" /></span>
               </div>
-            </div>
+            </article>
 
             <!-- Langkah 2 Card -->
-            <div 
+            <article 
               @click="openStepDetail(1)"
               class="bg-slate-50 border-2 border-orange-100 p-8 rounded-3xl relative space-y-4 hover:border-amber-400 hover:shadow-2xl hover:shadow-amber-500/10 hover:-translate-y-1.5 transition-all duration-300 group cursor-pointer flex flex-col justify-between"
             >
@@ -591,10 +630,10 @@ onUnmounted(() => {
               <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between text-xs font-bold text-amber-600">
                 <span class="flex items-center gap-1">Lihat Visual & Panduan <ArrowRight class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" /></span>
               </div>
-            </div>
+            </article>
 
             <!-- Langkah 3 Card -->
-            <div 
+            <article 
               @click="openStepDetail(2)"
               class="bg-slate-50 border-2 border-orange-100 p-8 rounded-3xl relative space-y-4 hover:border-emerald-400 hover:shadow-2xl hover:shadow-emerald-500/10 hover:-translate-y-1.5 transition-all duration-300 group cursor-pointer flex flex-col justify-between"
             >
@@ -616,7 +655,7 @@ onUnmounted(() => {
               <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between text-xs font-bold text-emerald-600">
                 <span class="flex items-center gap-1">Lihat Visual & Panduan <ArrowRight class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" /></span>
               </div>
-            </div>
+            </article>
           </div>
         </div>
 
@@ -628,6 +667,7 @@ onUnmounted(() => {
         />
       </section>
     </template>
+    </main>
 
     <!-- FOOTER (Hanya tampil di Beranda) -->
     <footer v-if="currentPage === 'home'" class="border-t border-orange-100 bg-white py-12 px-4 sm:px-8 text-center sm:text-left relative z-20">
@@ -635,7 +675,11 @@ onUnmounted(() => {
         <div @click="goToHome" class="flex items-center gap-2 cursor-pointer group">
           <img 
             src="/LOGO.svg" 
-            alt="NitipDong Logo" 
+            alt="Logo NitipDong" 
+            width="40"
+            height="40"
+            loading="lazy"
+            decoding="async"
             class="h-10 w-auto group-hover:scale-105 transition-transform object-contain"
           />
           <span class="font-black text-xl text-slate-900">Nitip<span class="text-orange-500">Dong</span></span>

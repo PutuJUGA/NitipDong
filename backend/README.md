@@ -190,3 +190,14 @@ curl -i -X OPTIONS http://127.0.0.1:8000/api/titipans \
 # 3. Jalankan automated feature test CORS + JWT + CRUD + File Upload
 php artisan test tests/Feature/CorsAndApiIntegrationTest.php
 ```
+
+
+---
+
+## Pertemuan 14 — SEO & Frontend Optimization (Sprint 12)
+
+### Fitur Technical & On-Page SEO Backend
+- **Metadata & Semantic HTML:** Title unik, meta description, canonical, `robots` (`index, follow` di daftar utama; `noindex, follow` di form create/edit), Open Graph, serta `<h1>` semantik pada `resources/views/titipan/index.blade.php`.
+- **Image SEO:** `alt` deskriptif berbasis `nama_menu` & `nama_pemesan`, `width`/`height` eksplisit, `loading="lazy"`, dan `decoding="async"`.
+- **SEO-Friendly Slug:** Accessor `slug` (`Str::slug($this->nama_menu)`) di model `App\Models\Titipan` (ikut di-append pada respons JSON API).
+- **Sitemap & Robots:** Route dinamis `GET /sitemap.xml` (`resources/views/sitemap.blade.php`) dan `public/robots.txt` yang mengizinkan crawling halaman publik sekaligus mengecualikan `/api/` dan `/titipan/*/edit`.

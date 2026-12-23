@@ -3,7 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NitipDong 🍱 - Pertemuan 12: File Storage &amp; File Upload</title>
+    <title>Daftar Titipan Makanan &amp; Split Bill | NitipDong</title>
+    <meta name="description" content="Kelola daftar titipan makanan bareng teman, upload foto menu, validasi gambar, auto-split ongkir &amp; diskon, serta pantau status pembayaran di NitipDong.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="{{ url()->current() }}">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Daftar Titipan Makanan &amp; Split Bill | NitipDong">
+    <meta property="og:description" content="Aplikasi titip makanan bareng dengan pembagian ongkir dan diskon otomatis serta status lunas real-time.">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,6 +53,18 @@
     </header>
 
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-8">
+
+        <!-- Judul Utama Halaman (Semantic H1 untuk SEO) -->
+        <section class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+                    Daftar Titipan Makanan &amp; Split Bill
+                </h1>
+                <p class="text-sm text-slate-500 mt-1">
+                    Pantau pesanan sirkel, foto menu, total tagihan proporsional, dan status pembayaran secara terpusat.
+                </p>
+            </div>
+        </section>
 
         <!-- Flash Notifikasi Sukses -->
         @if(session('success'))
@@ -343,7 +361,9 @@
                                             onclick="openImageModal(this.dataset.src, this.dataset.title, this.dataset.path)"
                                             class="group relative w-14 h-14 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shadow-sm cursor-pointer block"
                                             title="Klik untuk memperbesar ({{ $item->image }})">
-                                            <img src="{{ asset('storage/' . $item->image) }}" alt="{{ $item->nama_menu }}"
+                                            <img src="{{ asset('storage/' . $item->image) }}"
+                                                alt="Foto menu {{ $item->nama_menu }} pesanan {{ $item->nama_pemesan }}"
+                                                width="56" height="56" loading="lazy" decoding="async"
                                                 class="w-full h-full object-cover group-hover:scale-105 transition duration-200">
                                         </button>
                                     @else

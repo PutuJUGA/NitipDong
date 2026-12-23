@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit Titipan #{{ $titipan->id }} - NitipDong 🍱</title>
+    <title>Edit Titipan #{{ $titipan->id }} | NitipDong</title>
+    <meta name="description" content="Perbarui rincian pesanan titipan makanan, status pembayaran, atau ganti foto menu di NitipDong.">
+    <meta name="robots" content="noindex, follow">
+    <link rel="canonical" href="{{ route('titipan.edit', $titipan->id) }}">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -166,7 +169,7 @@
                     <div class="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-2xl border border-dashed @error('image') border-rose-500 bg-rose-50/40 @else border-slate-300 bg-slate-50/70 @enderror">
                         <div class="w-28 h-28 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
                             @if($titipan->image)
-                                <img id="image-preview" src="{{ asset('storage/' . $titipan->image) }}" alt="{{ $titipan->nama_menu }}" class="w-full h-full object-cover">
+                                <img id="image-preview" src="{{ asset('storage/' . $titipan->image) }}" alt="Foto menu {{ $titipan->nama_menu }}" width="112" height="112" loading="lazy" decoding="async" class="w-full h-full object-cover">
                                 <span id="preview-placeholder" class="text-3xl hidden">🍱</span>
                             @else
                                 <span id="preview-placeholder" class="text-3xl">🍱</span>

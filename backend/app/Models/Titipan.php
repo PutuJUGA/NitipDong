@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 class Titipan extends Model
 {
@@ -28,6 +29,7 @@ class Titipan extends Model
     protected $appends = [
         'total_tagihan',
         'image_url',
+        'slug',
     ];
 
     protected function casts(): array
@@ -93,5 +95,14 @@ class Titipan extends Model
         }
 
         return asset('storage/' . $this->image);
+    }
+
+    /**
+     * Accessor: Menghasilkan slug URL yang SEO-friendly dari nama menu.
+     * Contoh: "Ayam Geprek Sambal Korek" -> "ayam-geprek-sambal-korek"
+     */
+    public function getSlugAttribute(): string
+    {
+        return Str::slug($this->nama_menu) ?: 'menu-' . $this->id;
     }
 }

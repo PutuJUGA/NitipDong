@@ -18,7 +18,8 @@ import {
   X,
   Globe,
   ShieldCheck,
-  Play
+  Play,
+  Sparkles
 } from 'lucide-vue-next'
 import {
   API_BASE_URL,
@@ -281,6 +282,63 @@ const toggleChecklistItem = (id) => {
 }
 
 const checklistDoneCount = computed(() => checklistItems.value.filter((i) => i.done).length)
+
+// --- SEO AUDIT & URL SLUG HELPER (Pertemuan 14 / Sprint 12) ---
+const SEO_AUDIT_KEY = 'nitipdong_week14_seo_audit'
+const slugInput = ref('Ayam Geprek Sambal Korek + Es Teh')
+const generatedSlug = computed(() => {
+  const slug = slugInput.value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+  return `/titipan/${slug || 'menu-nitipdong'}`
+})
+
+const defaultSeoAuditItems = [
+  { id: 1, text: 'Title unik dan relevan di setiap halaman (index.html, Vue, Blade).', done: true },
+  { id: 2, text: 'Meta description & Open Graph sesuai konten NitipDong.', done: true },
+  { id: 3, text: 'Hierarki heading (H1 → H2 → H3) terstruktur.', done: true },
+  { id: 4, text: 'Semantic HTML (<header>, <nav>, <main>, <section>, <article>, <footer>).', done: true },
+  { id: 5, text: 'URL & slug deskriptif (accessor slug pada model Titipan).', done: true },
+  { id: 6, text: 'Alt text deskriptif & loading="lazy" pada gambar konten.', done: true },
+  { id: 7, text: 'Sitemap.xml (static & dinamis Laravel) serta robots.txt tersedia.', done: true },
+  { id: 8, text: 'Canonical URL & meta robots terpasang.', done: true },
+  { id: 9, text: 'Aset hero-fs.jpg dioptimalkan (2,95 MB → 427 KB / -85%).', done: true },
+  { id: 10, text: 'Performa (LCP, INP, CLS) & build produksi siap diuji.', done: false }
+]
+
+const seoAuditItems = ref(defaultSeoAuditItems.map((i) => ({ ...i })))
+
+const loadSeoAudit = () => {
+  try {
+    const saved = localStorage.getItem(SEO_AUDIT_KEY)
+    if (saved) {
+      const parsed = JSON.parse(saved)
+      if (Array.isArray(parsed) && parsed.length === defaultSeoAuditItems.length) {
+        seoAuditItems.value = parsed
+      }
+    }
+  } catch {}
+}
+
+const toggleSeoAuditItem = (id) => {
+  const item = seoAuditItems.value.find((c) => c.id === id)
+  if (item) {
+    item.done = !item.done
+    try {
+      localStorage.setItem(SEO_AUDIT_KEY, JSON.stringify(seoAuditItems.value))
+    } catch {}
+  }
+}
+
+const seoAuditScore = computed(() => {
+  const done = seoAuditItems.value.filter((i) => i.done).length
+  return Math.round((done / seoAuditItems.value.length) * 100)
+})
+const seoAuditDoneCount = computed(() => seoAuditItems.value.filter((i) => i.done).length)
 
 const openImagePreview = (item) => {
   const src = getImageSrc(item)
@@ -793,6 +851,7 @@ const stats = computed(() => {
 
 onMounted(() => {
   loadChecklist()
+  loadSeoAudit()
   loadFromApi()
 })
 </script>
@@ -925,6 +984,16 @@ onMounted(() => {
       >
         <Code2 class="w-3.5 h-3.5" />
         <span>Checklist Pertemuan 13</span>
+      </button>
+
+      <button
+        @click="activeTab = 'seo'"
+        class="px-4 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer flex items-center gap-2"
+        :class="activeTab === 'seo' ? 'text-white shadow-sm' : 'text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800'"
+        :style="activeTab === 'seo' ? { backgroundColor: currentTheme.primary } : {}"
+      >
+        <Sparkles class="w-3.5 h-3.5" />
+        <span>SEO &amp; Optimasi (W14)</span>
       </button>
     </div>
 
@@ -1068,7 +1137,11 @@ onMounted(() => {
                   >
                     <img
                       :src="getImageSrc(item)"
-                      :alt="item.nama_menu"
+                      :alt="`Foto menu ${item.nama_menu} pesanan ${item.nama_pemesan}`"
+                      width="48"
+                      height="48"
+                      loading="lazy"
+                      decoding="async"
                       class="w-full h-full object-cover group-hover:scale-105 transition duration-200"
                     >
                   </button>
@@ -1398,6 +1471,101 @@ onMounted(() => {
         <div class="p-4 rounded-2xl bg-slate-900 text-white text-xs space-y-1">
           <div class="text-[10px] font-black uppercase tracking-wider text-orange-300">Definition of Done</div>
           <p class="font-bold">Frontend Vue.js 3 berhasil berkomunikasi penuh dengan REST API Laravel untuk menampilkan dan mengelola data titipan (GET, POST + FormData, PUT, DELETE, JWT, dan CORS tanpa error).</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: SEO & FRONTEND OPTIMIZATION (PERTEMUAN 14 / SPRINT 12) -->
+    <div v-else-if="activeTab === 'seo'" class="space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Search Preview & Generator URL Slug -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 space-y-4">
+          <h3 class="text-base font-black text-slate-900 dark:text-white">Preview Hasil Pencarian &amp; Slug URL</h3>
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-800/70 border border-slate-200 dark:border-zinc-700 space-y-1">
+            <div class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">https://nitipdong.id{{ generatedSlug }}</div>
+            <div class="text-base font-bold text-sky-700 dark:text-sky-400">NitipDong — Aplikasi Titip Makanan Bareng &amp; Split Bill Otomatis</div>
+            <p class="text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
+              Kumpulkan pesanan sirkelmu, hitung auto-split ongkir &amp; diskon secara adil, dan pantau status pembayaran teman secara real-time.
+            </p>
+          </div>
+          <div class="space-y-2">
+            <label class="block text-[11px] font-black uppercase tracking-wider text-slate-500">Generator Slug Menu Titipan</label>
+            <input
+              v-model="slugInput"
+              type="text"
+              placeholder="Contoh: Nasi Padang Rendang Daging + Perkedel"
+              class="w-full px-3.5 py-2 rounded-xl text-xs bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white"
+            >
+            <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs font-mono text-emerald-800 dark:text-emerald-300">
+              {{ generatedSlug }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Core Web Vitals & Technical SEO Summary -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 space-y-4">
+          <h3 class="text-base font-black text-slate-900 dark:text-white">Core Web Vitals &amp; Technical SEO</h3>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="p-3 rounded-2xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800">
+              <div class="text-lg font-black text-sky-700 dark:text-sky-300">LCP</div>
+              <p class="text-[10px] text-slate-600 dark:text-zinc-300 mt-0.5">Hero image -85% (2,95 MB → 427 KB) + fetchpriority="high".</p>
+            </div>
+            <div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+              <div class="text-lg font-black text-amber-700 dark:text-amber-300">INP</div>
+              <p class="text-[10px] text-slate-600 dark:text-zinc-300 mt-0.5">Event listener scroll passive &amp; requestAnimationFrame.</p>
+            </div>
+            <div class="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
+              <div class="text-lg font-black text-emerald-700 dark:text-emerald-300">CLS</div>
+              <p class="text-[10px] text-slate-600 dark:text-zinc-300 mt-0.5">Atribut width &amp; height eksplisit pada logo &amp; thumbnail.</p>
+            </div>
+          </div>
+          <div class="text-xs space-y-1.5 text-slate-600 dark:text-zinc-300">
+            <div><strong class="text-slate-900 dark:text-white">robots.txt:</strong> <code class="font-mono text-orange-600 dark:text-orange-400">public/robots.txt</code> &amp; <code class="font-mono text-orange-600 dark:text-orange-400">backend/public/robots.txt</code></div>
+            <div><strong class="text-slate-900 dark:text-white">sitemap.xml:</strong> <code class="font-mono text-orange-600 dark:text-orange-400">public/sitemap.xml</code> &amp; route dinamis <code class="font-mono text-orange-600 dark:text-orange-400">GET /sitemap.xml</code></div>
+            <div><strong class="text-slate-900 dark:text-white">Canonical &amp; OG:</strong> Terpasang di <code class="font-mono text-orange-600 dark:text-orange-400">index.html</code> + Blade views + JSON-LD.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Checklist Audit SEO Interaktif (10 Kriteria) -->
+      <div class="p-6 rounded-3xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-black text-slate-900 dark:text-white">Checklist Audit SEO — Pertemuan 14 (Sprint 12)</h3>
+            <p class="text-xs text-slate-500 dark:text-zinc-400">Audit halaman NitipDong sebelum deployment (tersimpan otomatis di browser).</p>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-black bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 self-start sm:self-auto">
+            {{ seoAuditDoneCount }} / {{ seoAuditItems.length }} ({{ seoAuditScore }}%)
+          </span>
+        </div>
+
+        <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
+          <div
+            class="h-full rounded-full transition-all duration-300"
+            :style="{
+              width: `${seoAuditScore}%`,
+              backgroundColor: seoAuditScore === 100 ? '#10b981' : currentTheme.primary
+            }"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <label
+            v-for="item in seoAuditItems"
+            :key="item.id"
+            class="p-3 rounded-xl border flex items-start gap-3 text-xs cursor-pointer transition select-none"
+            :class="item.done
+              ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20 text-slate-800 dark:text-zinc-100'
+              : 'border-slate-200 dark:border-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-800/50 text-slate-600 dark:text-zinc-300'"
+          >
+            <input
+              type="checkbox"
+              :checked="item.done"
+              @change="toggleSeoAuditItem(item.id)"
+              class="mt-0.5 accent-emerald-600 shrink-0"
+            >
+            <span><strong>{{ String(item.id).padStart(2, '0') }}.</strong> {{ item.text }}</span>
+          </label>
         </div>
       </div>
     </div>

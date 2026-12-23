@@ -51,7 +51,7 @@ Aplikasi utama **NitipDong** (`src/`) terhubung langsung dengan backend Laravel 
 
 ## Struktur Direktori Terpadu (1 Project)
 
-Seluruh tugas mingguan (Week 4 – Week 13) telah disatukan ke dalam **1 struktur proyek full-stack** tanpa folder terpisah:
+Seluruh tugas mingguan (Week 4 – Week 14) telah disatukan ke dalam **1 struktur proyek full-stack** tanpa folder terpisah:
 
 ```text
 NitipDong-main/
@@ -100,7 +100,7 @@ NitipDong-main/
 
 ---
 
-## Detail & Letak Tugas Mingguan (Week 4 – Week 13)
+## Detail & Letak Tugas Mingguan (Week 4 – Week 14)
 
 Meskipun seluruh folder `week*` sudah disatukan menjadi **1 proyek Full-Stack (`src/` + `backend/`)**, setiap materi praktikum mingguan tetap diterapkan secara penuh dan dapat ditelusuri pada lokasi berkas berikut:
 
@@ -197,3 +197,28 @@ backend/routes/api.php
 backend/tests/Feature/CorsAndApiIntegrationTest.php
 src/services/api.js
 src/components/OrmCrudManager.vue
+
+## Week 14 — SEO & Frontend Optimization (Sprint 12)
+Implementasi: Optimasi SEO (metadata, semantic HTML, slug URL, image SEO, technical SEO) dan performa frontend (Core Web Vitals: LCP, INP, CLS) pada proyek NitipDong:
+- **Metadata & Social Sharing:** Title unik, meta description, canonical, Open Graph, Twitter Card, robots, theme-color, serta JSON-LD `WebApplication` di `index.html`, update `document.title` & meta dinamis per halaman di `src/App.vue`, serta meta SEO pada seluruh Blade views (`index`, `create`, `edit`).
+- **Heading & Semantic HTML:** Struktur semantik `<header>`, `<nav aria-label>`, `<main>`, `<section>`, `<article>`, `<footer>`, satu `<h1>` per halaman (`ScrollExpandMedia.vue` & `index.blade.php`).
+- **SEO-Friendly URL & Slug:** Accessor `slug` (`Str::slug($this->nama_menu)`) pada model `Titipan` dan generator slug interaktif di `OrmCrudManager.vue`.
+- **Image & Core Web Vitals Optimization:** Kompresi `src/assets/hero-fs.jpg` (`2,95 MB` → `427 KB`, turun ±85%), `fetchpriority="high"` pada hero image, `loading="lazy"` + `decoding="async"` + atribut `width`/`height` eksplisit & `alt` deskriptif di Vue dan Blade.
+- **Technical SEO:** `public/robots.txt`, `public/sitemap.xml`, `backend/public/robots.txt`, dan route dinamis `GET /sitemap.xml` (`backend/resources/views/sitemap.blade.php`).
+- **Audit SEO Interaktif:** Tab **SEO & Optimasi (W14)** di `OrmCrudManager.vue` dengan search snippet preview, slug generator, ringkasan LCP/INP/CLS, dan checklist audit 10 item tersimpan di `localStorage`.
+
+Letak Berkas:
+index.html
+public/robots.txt
+public/sitemap.xml
+src/assets/hero-fs.jpg
+src/App.vue
+src/components/ScrollExpandMedia.vue
+src/components/OrmCrudManager.vue
+backend/app/Models/Titipan.php
+backend/routes/web.php
+backend/public/robots.txt
+backend/resources/views/sitemap.blade.php
+backend/resources/views/titipan/index.blade.php
+backend/resources/views/titipan/create.blade.php
+backend/resources/views/titipan/edit.blade.php

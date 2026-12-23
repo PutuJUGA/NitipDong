@@ -1,2 +1,6 @@
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /api/
+Disallow: /titipan/*/edit
+
+Sitemap: http://localhost:8000/sitemap.xml

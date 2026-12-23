@@ -180,7 +180,11 @@ onUnmounted(() => {
         >
           <img
             :src="bgImageSrc"
-            alt="Background"
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+            width="1600"
+            height="893"
             class="w-full h-full object-cover object-center filter brightness-90 saturate-110"
           />
           <div class="absolute inset-0 bg-gradient-to-b from-slate-950/60 via-slate-950/40 to-slate-950/90" />
@@ -216,7 +220,11 @@ onUnmounted(() => {
               <div v-else class="relative w-full h-full">
                 <img
                   :src="mediaSrc"
-                  :alt="title || 'Media content'"
+                  :alt="title ? `Ilustrasi NitipDong: ${title}` : 'Ilustrasi suasana titip makanan bareng NitipDong'"
+                  fetchpriority="high"
+                  decoding="async"
+                  width="1024"
+                  height="571"
                   class="w-full h-full object-cover rounded-2xl"
                 />
                 <div 
@@ -244,9 +252,9 @@ onUnmounted(() => {
               </div>
             </div>
 
-            <!-- Crisp Clean High-Contrast Title Overlay (Fixed unreadable text blend bug) -->
-            <div class="flex items-center justify-center text-center gap-3 w-full relative z-10 flex-col pointer-events-none max-w-5xl mx-auto px-4">
-              <h1
+            <!-- Crisp Clean High-Contrast Title Overlay (Single semantic H1 for SEO) -->
+            <h1 class="flex items-center justify-center text-center gap-3 w-full relative z-10 flex-col pointer-events-none max-w-5xl mx-auto px-4">
+              <span
                 class="text-4xl sm:text-6xl lg:text-7xl font-black text-white uppercase tracking-tight transition-all leading-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)]"
                 :style="{ 
                   transform: `translateX(-${textTranslateX}px)`,
@@ -254,8 +262,8 @@ onUnmounted(() => {
                 }"
               >
                 {{ firstWord }}
-              </h1>
-              <h1
+              </span>
+              <span
                 class="text-2xl sm:text-5xl lg:text-6xl font-black text-center text-white uppercase tracking-tight transition-all leading-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)]"
                 :style="{ 
                   transform: `translateX(${textTranslateX}px)`,
@@ -263,8 +271,8 @@ onUnmounted(() => {
                 }"
               >
                 {{ restOfTitle }}
-              </h1>
-            </div>
+              </span>
+            </h1>
           </div>
 
           <!-- Revealed Slot Content -->
